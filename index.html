@@ -163,4 +163,44 @@ function netUI(){const e=$('#cl'),on=navigator.onLine;e.textContent=on?'☁ سح
 addEventListener('online',netUI);addEventListener('offline',netUI);netUI();
 TR.push(['غير سحابي','Offline'],['سحابي','Cloud']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function S(path,v){try{await Promise.race([fs.doc(path).set({v:JSON.parse(JSON.stringify(v))}),new Promise(r=>setTimeout(r,1500))])}catch(e){toast('تعذر الحفظ السحابي')}} 
+const HALLS=[['صالة المطعم',9,'r'],['صالة العائلات',8,'f']];
+const TBL=[];HALLS.forEach(h=>{for(let i=1;i<=h[1];i++)TBL.push({id:h[2]+i,hall:h[0],no:i})});
+let TB={},curT=null,unsub=null,stT;
+document.head.insertAdjacentHTML('beforeend','<style>.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:8px 0 14px}.tb{padding:12px 4px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px}.tb small{font-size:11px;color:var(--mu)}.tb.bz{background:#fde8e6;border-color:var(--pr);color:#7a1610}.tb.bz small{color:#7a1610}.wt header button[onclick^="W("],.wt #inv button[onclick^="pay("],.wt #inv button[onclick="printLast()"],.wt #inv button[onclick="invUI()"],.wt #cash{display:none}</style>');
+document.querySelector('header .sp').insertAdjacentHTML('afterend','<button onclick="tablesUI()">🪑 الطاولات</button>');
+document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row"><button class="g" onclick="sendKitchen()">🍳 إرسال للمطبخ</button><button onclick="tablesUI()">🪑 الطاولات</button></div>');
+document.querySelector('#inv button[onclick^="cart=[]"]').setAttribute('onclick','clearCart()');
+TR.push(['الطاولات','Tables'],['إرسال للمطبخ','Send to kitchen'],['صالة المطعم','Restaurant hall'],['صالة العائلات','Family hall'],['فارغة','Free'],['طاولة','Table'],['بيع مباشر بدون طاولة','Counter sale']);TR.sort((a,b)=>b[0].length-a[0].length);
+async function init(){firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+auth.onAuthStateChanged(async u=>{if(unsub){unsub();unsub=null}if(!u){cur=null;cart=[];curT=null;loginUI();return}
+try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
+const em=u.email.toLowerCase(),lp=em.split('@')[0];cur={u:lp,role:ADMINS.includes(em)?'admin':(/^waiter/.test(lp)?'waiter':'cashier')};
+document.body.classList.toggle('wt',cur.role==='waiter');await loadDay();$('#login').style.display='none';
+unsub=fs.collection('tables').onSnapshot(sn=>{TB={};sn.forEach(d=>{const v=d.data().v;if(v&&v.items&&v.items.length)TB[d.id]=v});refreshTables()},()=>{});draw()}
+catch(x){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات'}})}
+function tablesUI(){win('tbl','الطاولات','<div id="tbb"></div>');refreshTables()}
+function refreshTables(){const b=$('#tbb');if(!b)return;b.innerHTML=HALLS.map(h=>`<b>${h[0]}</b><div class="tg">${TBL.filter(x=>x.hall===h[0]).map(x=>{const o=TB[x.id],tot=o?o.items.reduce((a,l)=>a+l.p*l.q,0):0;return `<button class="tb ${o?'bz':''}" onclick="openT('${x.id}')">${x.no}${o?`<small>${Q(tot)}</small><small>${esc(o.waiter||'')}</small>`:'<small>فارغة</small>'}</button>`}).join('')}</div>`).join('')+`<button onclick="openT(null)">بيع مباشر بدون طاولة</button>`}
+function openT(id){curT=id;const o=id&&TB[id];cart=o?JSON.parse(JSON.stringify(o.items)):[];got=0;closeW('tbl');draw()}
+function saveT(){if(!curT)return;clearTimeout(stT);const id=curT,items=JSON.parse(JSON.stringify(cart));stT=setTimeout(()=>putT(id,items),700)}
+async function putT(id,items){const o=TB[id],t=TBL.find(x=>x.id===id);await S('tables/'+id,items.length?{items,waiter:(o&&o.waiter)||cur.u,t:(o&&o.t)||Date.now(),hall:t.hall}:null)}
+const _draw=draw;draw=function(){_draw();const t=curT&&TBL.find(x=>x.id===curT);if(t)$('#inum').textContent='— '+t.hall+' طاولة '+t.no};
+const _add=add;add=function(id){_add(id);saveT()};
+const _q=q;q=function(k,d){_q(k,d);cart.forEach(l=>{if((l.sent||0)>l.q)l.sent=l.q});saveT()};
+function clearCart(){if(curT&&cart.some(l=>l.sent)&&!confirm('الطلب أُرسل للمطبخ، هل تريد إفراغه؟'))return;cart=[];got=0;lines();saveT()}
+function kitchenTxt(t,nw){const tm=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const L=['=== مطبخ KITCHEN ===','*** '+t.hall+' ***','طاولة Table: '+t.no,'النادل: '+cur.u+'   '+tm,'------------------------------------------'];
+nw.forEach(l=>{L.push((l.q-(l.sent||0))+' x '+l.n);if(l.e)L.push('      '+l.e)});L.push('------------------------------------------','','');return L.join('\n')}
+function kitchenHTML(t,nw){return `<html dir='rtl'><head><meta charset='utf-8'><style>@page{size:80mm auto;margin:3mm}body{font:16px Tahoma,Arial;width:74mm;margin:0}h2,h3{text-align:center;margin:4px 0}li{font-size:20px;font-weight:bold;list-style:none;border-bottom:1px dashed #000;padding:4px 0}small{font-weight:normal;font-size:13px}</style></head><body><h3>مطبخ KITCHEN</h3><h2>${t.hall}</h2><h2>طاولة ${t.no}</h2><div style='text-align:center'>${esc(cur.u)} - ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div><hr><ul style='padding:0'>${nw.map(l=>`<li>${l.q-(l.sent||0)} × ${esc(l.n)}${l.e?'<br><small>'+esc(l.e)+'</small>':''}</li>`).join('')}</ul></body></html>`}
+function sendKitchen(){if(!curT)return toast('اختر طاولة أولاً');const nw=cart.filter(l=>l.q>(l.sent||0));if(!nw.length)return toast('لا توجد أصناف جديدة للإرسال');const t=TBL.find(x=>x.id===curT);
+try{printTxt(kitchenTxt(t,nw),kitchenHTML(t,nw))}catch(e){toast('تعذرت الطباعة')}cart.forEach(l=>l.sent=l.q);lines();saveT();toast('أُرسل للمطبخ')}
+function printR(s){let a=receipt2(s),h=receiptHTML(s);if(s.tb){const L=a.split('\n');L.splice(4,0,'طاولة Table: '+s.tb+(s.w?'  النادل: '+s.w:''));a=L.join('\n');h=h.replace('Tel: 44355226</div>','Tel: 44355226<br><b>طاولة Table: '+esc(s.tb)+(s.w?' | النادل: '+esc(s.w):'')+'</b></div>')}printTxt(a,h)}
+async function recordSale(s){const ref=fs.doc('days/'+dstr());const r=await Promise.race([fs.runTransaction(async tx=>{const d=await tx.get(ref),v=d.exists?d.data().v:{s:[],e:[]};v.s=v.s||[];s.no=v.s.length+1;v.s.push(s);tx.set(ref,{v:JSON.parse(JSON.stringify(v))});return v}),new Promise((_,j)=>setTimeout(j,3500))]);today=Object.assign({s:[],e:[],p:[],w:[]},r)}
+async function pay(meth){if(!cart.length)return toast('الفاتورة فارغة');const t=total();if(meth==='كاش'&&got&&got<t)return toast('المبلغ المستلم أقل من الإجمالي');
+const tb=curT?TBL.find(x=>x.id===curT):null,o=curT?TB[curT]:null;
+const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot:t,rc:meth==='كاش'&&got?got:t,items:cart.map(l=>({n:l.n,e:l.e||'',p:l.p,q:l.q})),tb:tb?tb.hall+' '+tb.no:'',w:o?o.waiter:''};
+let ok=false;if(navigator.onLine){try{await recordSale(s);ok=true}catch(e){}}
+if(!ok){try{today.s.push(s)}catch(e){today.s=[...today.s,s]}saveToday()}
+try{printR(s)}catch(e){toast('تعذرت الطباعة')}
+if(curT){const id=curT;curT=null;putT(id,[])}cart=[];got=0;draw();toast('تم البيع')}
+const _iu=invUI;invUI=async function(){try{today=await dayOf(dstr())}catch(e){}_iu()};
 </script></body></html>
