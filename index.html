@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>مطعم نجمة دمشق - كاشير</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#faf6f0;--sf:#fff;--tx:#2b1d14;--mu:#7a6a5d;--pr:#b3261e;--gd:#c9962b;--bd:#e5dccf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1511;--sf:#2a201a;--tx:#f3e9de;--mu:#b5a597;--bd:#4a3b31;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1c1511;--sf:#2a201a;--tx:#f3e9de;--mu:#b5a597;--bd:#4a3b31;color-scheme:dark}
+html,body{height:100%;margin:0}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+*{box-sizing:border-box}button,input,select{font:inherit;color:inherit}
+button{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.p{background:var(--pr);color:#fff;border-color:var(--pr)}button.g{background:var(--gd);color:#fff;border-color:var(--gd)}
+input,select{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:9px;width:100%}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--pr);color:#fff;flex-wrap:wrap}
+header svg{width:34px;height:34px}header b{font-size:17px}header small{opacity:.85;font-size:11px;display:block}
+header .sp{flex:1}header button{background:#fff2;border-color:#fff4;color:#fff;padding:6px 10px}
+#pos{flex:1;display:flex;gap:8px;padding:8px;min-height:0}
+#items{flex:3;display:flex;flex-direction:column;min-height:0}#inv{flex:1.1;min-width:250px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;display:flex;flex-direction:column;padding:8px;min-height:0}
+#cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}#cats button{white-space:nowrap}#cats .on{background:var(--gd);color:#fff}
+#grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;align-content:start;user-select:none;-webkit-user-select:none}
+.it{padding:12px 6px;text-align:center;min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:4px;touch-action:manipulation}.it small{color:var(--pr);font-weight:700}
+#lines{flex:1;overflow-y:auto}.ln{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed var(--bd);font-size:14px}.ln span{flex:1}.ln button{padding:2px 9px}
+.tot{font-size:20px;font-weight:700;display:flex;justify-content:space-between;padding:8px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.row button{flex:1}
+.on2{outline:2px solid var(--pr)}
+#lines{min-height:90px}.ln b.q{min-width:22px;text-align:center}.ln button{font-size:18px;min-width:38px}.ln button.mn{color:var(--pr)}.ln button.pl{color:#1a7f37}
+@media(max-width:700px){#pos{flex-direction:column;overflow-y:auto}#items{flex:none;height:42vh}#inv{flex:none;min-height:430px;min-width:0}}
+.win{position:fixed;z-index:20;background:var(--sf);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 30px #0006;display:flex;flex-direction:column;inset:70px 8%  auto;max-height:75%;max-width:900px;margin:0 auto}
+.win.min{inset:auto auto 8px 8px;width:200px;max-height:none;margin:0}.win.min .wb{display:none}
+.wh{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--gd);color:#fff;border-radius:11px 11px 0 0;font-weight:700}.wh span{flex:1}.wh button{padding:0 10px;background:#fff3;border:0;color:#fff;font-size:18px}
+.wb{padding:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}.cards div{background:var(--bg);border-radius:10px;padding:10px}.cards b{display:block;font-size:19px}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+#login .bx{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:20px;width:100%;max-width:340px;display:grid;gap:10px;text-align:center}
+.err{color:var(--pr);font-size:13px;min-height:16px}.lnk{background:none;border:0;color:var(--pr);text-decoration:underline}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:20px;z-index:99;display:none}
+</style></head><body>
+<div id="login"></div>
+<header>
+<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><path d="M50 10l11.8 25.5 27.9 3.4-20.6 19.2 5.4 27.6L50 71.7 25.5 85.7l5.4-27.6L10.3 38.9l27.9-3.4z" fill="#c9962b"/></svg>
+<div><b>مطعم نجمة دمشق</b><small>فرع المنتزه · 44355226</small></div><span class="sp"></span>
+<button onclick="W('sales')">المبيعات</button><button onclick="W('rep')">التقارير اليومية</button><button onclick="W('exp')">المصاريف</button><button onclick="W('pur')">المشتريات</button><button onclick="W('wk')">العمال</button><button onclick="W('mgr')">المدير</button><button id="lgb" onclick="toggleLang()">EN</button><button onclick="logout()">خروج</button>
+</header>
+<div id="pos"><div id="items"><div id="cats"></div><div id="grid"></div></div>
+<div id="inv"><b>الفاتورة <small id="inum"></small></b><div id="lines"></div><div class="tot"><span>الإجمالي</span><span id="tot">0</span></div><div style="font-size:13px;color:var(--mu)">عدد الأصناف: <b id="cnt">0</b></div>
+
+<div id="cash"><div class="row"><button onclick="rec(50)">50</button><button onclick="rec(100)">100</button><button onclick="rec(200)">200</button><button onclick="rec(500)">500</button><button onclick="rec(0)">مسح</button></div>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span>المستلم: <b id="rcv">0</b></span><span>الباقي: <b id="chg">0</b></span></div></div>
+<div class="row"><button class="p" style="padding:14px;font-size:17px" onclick="pay('كاش')">كاش</button><button class="g" style="padding:14px;font-size:17px" onclick="pay('بطاقة')">بطاقة</button></div><div class="row"><button onclick="printLast()">🖨 طباعة آخر إيصال</button><button onclick="invUI()">📄 فواتير البيع</button></div><div class="row"><button onclick="cart=[];rec(0);lines()">🗑 إفراغ السلة</button></div></div></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),Q=n=>(+n||0).toFixed(2).replace(/\.00$/,'')+' ر.ق';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const dstr=(d=new Date())=>new Date(+d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const DEF=[["مقبلات","حمص",12],["مقبلات","متبل",12],["مقبلات","تبولة",14],["مقبلات","فتوش",14],["مقبلات","كبة مقلية",6],["مشاوي","شيش طاووق",38],["مشاوي","كباب لحم",45],["مشاوي","مشاوي مشكل",70],["مشاوي","ريش غنم",75],["ساندويشات","فلافل",5],["ساندويشات","ساندويش فراخ",12],["ساندويشات","ساندويش كبدة",12],["شاورما","شاورما دجاج",10],["شاورما","شاورما لحم",12],["شاورما","صحن شاورما",25],["وجبات يومية","وجبة اليوم",30],["وجبات يومية","فتة",28],["وجبات يومية","كبسة",30]].map((x,i)=>({id:'i'+i,c:x[0],n:x[1],p:x[2]}));
+let editOn=false,db=null,M=[],U=[],day={s:[],e:[]},cur=null,cart=[],cat='الكل',meth='كاش',got=0;
+const CFG={apiKey:"AIzaSyCGu2iuY0TsSPPx9mupSg7We21CmV0UWuk",authDomain:"cloud-pos-6a035.firebaseapp.com",projectId:"cloud-pos-6a035",storageBucket:"cloud-pos-6a035.firebasestorage.app",messagingSenderId:"452652717849",appId:"1:452652717849:web:d36019d18b10b0b4f5d788"};
+const ADMINS=['bakur.hsh@gmail.com'];let auth,fs;
+async function G(path,def){const s=await fs.doc(path).get();return s.exists?s.data().v:def}
+async function S(path,v){try{await fs.doc(path).set({v:JSON.parse(JSON.stringify(v))})}catch(e){toast('تعذر الحفظ السحابي')}}
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
+const STAR='<svg viewBox="0 0 100 100" style="width:70px;margin:auto"><path d="M50 8l12 26 28 3.5-20.7 19.5 5.4 27.8L50 71.5 25.3 84.8l5.4-27.8L10 37.5 38 34z" fill="#c9962b"/></svg>';
+async function init(){firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+auth.onAuthStateChanged(async u=>{if(!u){cur=null;cart=[];loginUI();return}
+try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
+cur={u:u.email.split('@')[0],role:ADMINS.includes(u.email.toLowerCase())?'admin':'cashier'};await loadDay();$('#login').style.display='none';draw()}
+catch(x){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات'}})}
+function loginUI(){const L=$('#login');L.style.display='flex';L.innerHTML=`<div class="bx">${STAR}<h3 style="margin:0">مطعم نجمة دمشق</h3><input id="lu" type="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password"><div class="err" id="le"></div><button class="p" onclick="doLogin()">دخول</button><button class="lnk" onclick="doForgot()">نسيت كلمة السر</button></div>`}
+async function doLogin(){const e=$('#lu').value.trim(),p=$('#lp').value;$('#le').textContent='...';try{await auth.signInWithEmailAndPassword(e,p)}catch(x){$('#le').textContent='بيانات غير صحيحة'}}
+async function doForgot(){const e=$('#lu').value.trim();if(!e)return $('#le').textContent='أدخل بريدك أولاً';try{await auth.sendPasswordResetEmail(e);$('#le').textContent='تم إرسال رابط إعادة التعيين إلى بريدك'}catch(x){$('#le').textContent='تعذر الإرسال'}}
+function logout(){auth.signOut()}
+
+async function dayOf(d){const r=await G('days/'+d,{s:[],e:[]});r.s=r.s||[];r.e=r.e||[];r.p=r.p||[];r.w=r.w||[];return r}
+let today={s:[],e:[]};
+async function loadDay(){today=await dayOf(dstr());WK=await G('pos/workers',[])}
