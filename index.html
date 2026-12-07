@@ -157,4 +157,10 @@ async function invDay(){const d=$('#idt').value,x=d===dstr()?today:await dayOf(d
 $('#ib').innerHTML=`<table><tr><th>#</th><th>الوقت</th><th>الكاشير</th><th>الدفع</th><th>الإجمالي</th><th></th></tr>${x.s.map((s,i)=>`<tr><td>${s.no}</td><td>${new Date(s.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.u)}</td><td>${s.m}</td><td>${Q(s.tot)}</td><td><button onclick='printInv(${i})'>طباعة</button></td></tr><tr><td colspan=6 style='font-size:12px;color:var(--mu)'>${s.items.map(a=>esc(a.n)+' x'+a.q).join('، ')}</td></tr>`).reverse().join('')||'<tr><td>لا مبيعات</td></tr>'}</table><div class='tot'><span>الإجمالي</span><span>${Q(T)}</span></div>`}
 function printInv(i){printR(invList[i])}
 init();
+ document.head.insertAdjacentHTML('beforeend','<style>.cl{padding:3px 10px;border-radius:12px;font-size:12px;background:#1a7f37;color:#fff;white-space:nowrap}.cl.off{background:#444;color:#ffd}</style>');
+document.querySelector('header .sp').insertAdjacentHTML('beforebegin','<span id="cl" class="cl"></span>');
+function netUI(){const e=$('#cl'),on=navigator.onLine;e.textContent=on?'☁ سحابي':'⚠ غير سحابي';e.classList.toggle('off',!on)}
+addEventListener('online',netUI);addEventListener('offline',netUI);netUI();
+TR.push(['غير سحابي','Offline'],['سحابي','Cloud']);TR.sort((a,b)=>b[0].length-a[0].length);
+async function S(path,v){try{await Promise.race([fs.doc(path).set({v:JSON.parse(JSON.stringify(v))}),new Promise(r=>setTimeout(r,1500))])}catch(e){toast('تعذر الحفظ السحابي')}} 
 </script></body></html>
