@@ -292,4 +292,7 @@ if(curT){printR(draft(TBL.find(x=>x.id===curT)));return toast('طُبع الحس
 win('ph','طلب هاتفي / سفري','<input id="phn" placeholder="اسم الزبون أو رقم هاتفه"><div class="row"><button class="p" onclick="phSave()">حفظ وطباعة الإيصال</button><button onclick="closeW(\'ph\')">إلغاء</button></div>')}
 async function phSave(){const nm=$('#phn').value.trim()||'بدون اسم',id='p'+Date.now().toString(36),t={id,hall:'طلب هاتفي',no:nm,ph:true};TBL.push(t);
 await S('tables/'+id,{items:JSON.parse(JSON.stringify(cart)),waiter:cur.u,t:Date.now(),hall:'طلب هاتفي',no:nm});curT=id;closeW('ph');draw();printR(draft(t));toast('حُفظ ضمن الطلبات الهاتفية')}
+document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row" id="leave" style="display:none"><button class="p" onclick="openT(null)">✖ إنهاء والعودة لبيع جديد</button></div>');
+const _d3=draw;draw=function(){_d3();$('#leave').style.display=curT?'flex':'none'};
+const _rt=refreshTables;refreshTables=function(){_rt();const b=$('#tbb');if(b)b.insertAdjacentHTML('afterbegin','<button class="p" style="width:100%;margin-bottom:8px" onclick="openT(null)">➕ طلب جديد (بدون طاولة)</button>')};
 </script></body></html>
