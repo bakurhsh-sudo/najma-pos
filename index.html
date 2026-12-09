@@ -334,4 +334,15 @@ const tm=setTimeout(()=>{on=true;rdA=b;b.style.opacity='.55';b.style.pointerEven
 async function rdSave(box){if(box.id==='cats'){const co=[...box.querySelectorAll('button[data-c]')].map(x=>x.dataset.c).filter(x=>x!=='الكل');M=co.flatMap(cn=>M.filter(i=>i.c===cn)).concat(M.filter(i=>!co.includes(i.c)))}
 else{const ids=[...box.querySelectorAll('.it')].map(x=>x.dataset.i),pos=M.map((i,k)=>ids.includes(i.id)?k:-1).filter(k=>k>=0),nm=ids.map(id=>M.find(i=>i.id===id));pos.forEach((k,j)=>{M[k]=nm[j]})}
 await S('pos/menu',M);draw();toast('تم حفظ الترتيب')}
+function catMv(d){const co=[...new Set(M.map(i=>i.c))],k=co.indexOf(cat);if(k<0)return;co.splice(k,1);co.splice(d===-99?0:Math.max(0,Math.min(co.length,k+d)),0,cat);M=co.flatMap(cn=>M.filter(i=>i.c===cn));S('pos/menu',M);draw();toast('تم نقل القسم')}
+const _d5=draw;draw=function(){_d5();if(rd&&cur&&cur.role==='admin'&&cat!=='الكل'){const f=$('#cats').querySelector('button');if(f)f.insertAdjacentHTML('afterend',`<button class="g" onclick="catMv(-99)">⏫ ${esc(cat)} للأول</button><button onclick="catMv(-1)">تقديم</button><button onclick="catMv(1)">تأخير</button>`)}};
+function rdStart(e,b,box){const x0=e.clientX,y0=e.clientY;let on=false;
+const mv=ev=>{if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>10){clearTimeout(tm);off()}return}
+const t=document.elementFromPoint(ev.clientX,ev.clientY),ch=[...box.children],s=t&&ch.find(k=>k===t||k.contains(t));
+if(s&&s!==b){if(box.id==='grid')ch.indexOf(b)<ch.indexOf(s)?s.after(b):s.before(b);else{const cs=ch.filter(k=>k.dataset.c!==undefined&&k.dataset.c!=='الكل'&&k!==b);if(s.dataset.c!==undefined&&s.dataset.c!=='الكل')ch.indexOf(b)<ch.indexOf(s)?s.after(b):s.before(b);else if(cs[0]&&ch.indexOf(s)<ch.indexOf(cs[0]))cs[0].before(b)}}
+const r=box.getBoundingClientRect();if(box.id==='grid'){if(ev.clientY<r.top+50)box.scrollTop-=14;else if(ev.clientY>r.bottom-50)box.scrollTop+=14}else{if(ev.clientX<r.left+50)box.scrollLeft-=14;else if(ev.clientX>r.right-50)box.scrollLeft+=14}};
+const up=async()=>{clearTimeout(tm);off();if(on){rdA=null;b.style.opacity='';b.style.pointerEvents='';await rdSave(box)}};
+const off=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up)};
+document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+const tm=setTimeout(()=>{on=true;rdA=b;b.style.opacity='.55';b.style.pointerEvents='none';navigator.vibrate&&navigator.vibrate(30)},350)}
 </script></body></html>
