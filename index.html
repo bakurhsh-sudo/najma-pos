@@ -314,4 +314,24 @@ ed.log=(old.log||[]).concat([{by:cur.u,t:Date.now(),from:old.tot,to:nt,m:old.m}]
 if(await upSale(old,cp)&&confirm('طباعة الفاتورة المعدلة؟'))printR(cp)}
 async function edVoid(){if(!confirm('إلغاء الفاتورة بالكامل؟ سيصبح إجماليها صفراً.'))return;const old=invList.find(s=>s.t===ed.t&&s.no===ed.no);
 await upSale(old,Object.assign({},old,{void:true,tot:0,rc:0,log:(old.log||[]).concat([{by:cur.u,t:Date.now(),from:old.tot,to:0,m:old.m}])}))}
+let rd=false,rdA=null;
+addEventListener('touchmove',e=>{if(rdA)e.preventDefault()},{passive:false});
+addEventListener('touchstart',()=>{if(rd)py=null},{passive:true});
+function rdToggle(){rd=!rd;draw()}
+const _d4=draw;draw=function(){_d4();if(cur&&cur.role==='admin')$('#cats').insertAdjacentHTML('afterbegin',`<button class="${rd?'p':''}" onclick="rdToggle()">↕ ${rd?'إنهاء الترتيب':'ترتيب'}</button>`);if(rd)rdInit()};
+function rdInit(){const c=$('#cats'),g=$('#grid');g.onclick=null;g.onpointerdown=null;g.onpointerup=g.onpointerleave=g.onpointercancel=null;g.oncontextmenu=e=>e.preventDefault();
+c.querySelectorAll('button[data-c]').forEach(b=>{if(b.dataset.c==='الكل')return;b.style.outline='2px dashed var(--gd)';b.onpointerdown=e=>rdStart(e,b,c)});
+g.querySelectorAll('.it').forEach(b=>{b.style.outline='2px dashed var(--gd)';b.onpointerdown=e=>rdStart(e,b,g)})}
+function rdStart(e,b,box){const x0=e.clientX,y0=e.clientY;let on=false;
+const mv=ev=>{if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>10){clearTimeout(tm);off()}return}
+const t=document.elementFromPoint(ev.clientX,ev.clientY),ch=[...box.children],s=t&&ch.find(k=>k===t||k.contains(t));
+if(s&&s!==b&&(box.id==='grid'||(s.dataset.c!==undefined&&s.dataset.c!=='الكل')))ch.indexOf(b)<ch.indexOf(s)?s.after(b):s.before(b);
+const r=box.getBoundingClientRect();if(box.id==='grid'){if(ev.clientY<r.top+50)box.scrollTop-=14;else if(ev.clientY>r.bottom-50)box.scrollTop+=14}else{if(ev.clientX<r.left+50)box.scrollLeft-=14;else if(ev.clientX>r.right-50)box.scrollLeft+=14}};
+const up=async()=>{clearTimeout(tm);off();if(on){rdA=null;b.style.opacity='';b.style.pointerEvents='';await rdSave(box)}};
+const off=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up)};
+document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+const tm=setTimeout(()=>{on=true;rdA=b;b.style.opacity='.55';b.style.pointerEvents='none';navigator.vibrate&&navigator.vibrate(30)},350)}
+async function rdSave(box){if(box.id==='cats'){const co=[...box.querySelectorAll('button[data-c]')].map(x=>x.dataset.c).filter(x=>x!=='الكل');M=co.flatMap(cn=>M.filter(i=>i.c===cn)).concat(M.filter(i=>!co.includes(i.c)))}
+else{const ids=[...box.querySelectorAll('.it')].map(x=>x.dataset.i),pos=M.map((i,k)=>ids.includes(i.id)?k:-1).filter(k=>k>=0),nm=ids.map(id=>M.find(i=>i.id===id));pos.forEach((k,j)=>{M[k]=nm[j]})}
+await S('pos/menu',M);draw();toast('تم حفظ الترتيب')}
 </script></body></html>
