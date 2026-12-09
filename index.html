@@ -364,4 +364,24 @@ try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 cart.forEach((l,k)=>{l.q-=sp[k]||0;l.sent=Math.min(l.sent||0,l.q)});cart=cart.filter(l=>l.q>0);
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('spl');draw();toast('تم دفع الحساب كاملاً وأُغلقت الطاولة')}
 else{saveT();draw();splitUI();toast('تم دفع جزء من الحساب، اختر الشخص التالي')}}
+renderReceipt=eval('('+renderReceipt.toString().replace("(/^طلب هاتفي/.test(s.tb)?'':'الطاولة: ')+s.tb","(s.cu||/^طلب هاتفي/.test(s.tb)?'':'الطاولة: ')+(s.cu?'طلب هاتفي':s.tb)").replace("const tw=W-8","(s.cu&&P.cu!==false&&(d.T((s.ty?s.ty+': ':'الزبون: ')+s.cu,P.cs||1.4,1,'center'),d.R()));const tw=W-8")+')');
+pay=eval('('+pay.toString().replace("w:o?o.waiter:''}","w:o?o.waiter:'',cu:tb&&tb.ph?tb.no:'',ty:tb&&tb.ph?(tb.ty||''):''}")+')');
+draft=eval('('+draft.toString().replace("unpaid:true}","unpaid:true,cu:t&&t.ph?t.no:'',ty:t&&t.ph?(t.ty||''):''}")+')');
+spPay=eval('('+spPay.toString().replace("w:o?o.waiter:''}","w:o?o.waiter:'',cu:t.ph?t.no:'',ty:t.ph?(t.ty||''):''}")+')');
+spPrint=eval('('+spPrint.toString().replace("unpaid:true}","unpaid:true,cu:t.ph?t.no:'',ty:t.ph?(t.ty||''):''}")+')');
+sendKitchen=eval('('+sendKitchen.toString().replace("d.T(t.hall,1.7,1)","d.T(t.ph&&t.ty?t.hall+' - '+t.ty:t.hall,1.7,1)")+')');
+async function putT(id,items){const o=TB[id],t=TBL.find(x=>x.id===id);await S('tables/'+id,items.length?{items,waiter:(o&&o.waiter)||cur.u,t:(o&&o.t)||Date.now(),hall:t.hall,no:t.ph?t.no:undefined,ty:t.ph?t.ty:undefined}:null)}
+function syncPh(){Object.keys(TB).forEach(id=>{if(id[0]==='p'&&!TBL.find(x=>x.id===id))TBL.push({id,hall:'طلب هاتفي',no:TB[id].no||'',ty:TB[id].ty||'',ph:true})})}
+const _d7=draw;draw=function(){_d7();const t=curT&&TBL.find(x=>x.id===curT);if(t&&t.ph)$('#inum').textContent='— '+(t.ty||'طلب هاتفي')+': '+t.no};
+function holdBill(){if(!cart.length)return toast('الفاتورة فارغة');
+if(curT){printR(draft(TBL.find(x=>x.id===curT)));return toast('طُبع الحساب بدون دفع')}
+win('ph','طلب هاتفي / سفري','<b>نوع الطلب</b><select id="pht"><option>توصيل</option><option>سيارة</option><option>استلام</option></select><input id="phn" placeholder="اسم الزبون أو رقم هاتفه"><div class="row"><button class="p" onclick="phSave()">حفظ وطباعة الإيصال</button><button onclick="closeW(\'ph\')">إلغاء</button></div>')}
+async function phSave(){const nm=$('#phn').value.trim()||'بدون اسم',ty=$('#pht').value,id='p'+Date.now().toString(36),t={id,hall:'طلب هاتفي',no:nm,ty,ph:true};TBL.push(t);
+await S('tables/'+id,{items:JSON.parse(JSON.stringify(cart)),waiter:cur.u,t:Date.now(),hall:'طلب هاتفي',no:nm,ty});curT=id;closeW('ph');draw();printR(draft(t));toast('حُفظ ضمن الطلبات الهاتفية')}
+const _ps=psUI;psUI=function(){_ps();const P=PS();$('#p9').closest('label').insertAdjacentHTML('afterend',`<br><label><input type="checkbox" id="pc1" ${P.cu!==false?'checked':''} style="width:auto"> طباعة اسم/رقم الزبون للطلبات الهاتفية</label><div><b>حجم اسم الزبون</b><select id="pc2"><option value="1">عادي</option><option value="1.4">كبير</option><option value="1.8">ضخم</option></select></div>`);$('#pc2').value=P.cs||1.4};
+const _pv=psSave;psSave=function(){_pv();try{const o=JSON.parse(localStorage.getItem('ps')||'{}');o.cu=$('#pc1').checked;o.cs=+$('#pc2').value;localStorage.setItem('ps',JSON.stringify(o))}catch(e){}};
+document.head.insertAdjacentHTML('beforeend','<style>.wt #inv button[onclick^="payNP("]{display:none}</style>');
+document.querySelector('#inv button[onclick^="pay("]').parentElement.insertAdjacentHTML('afterend','<div class="row"><button onclick="payNP(\'كاش\')">كاش بدون طباعة</button><button onclick="payNP(\'بطاقة\')">بطاقة بدون طباعة</button></div>');
+let noPr=false;const _pr3=printR;printR=function(s){if(noPr)return;return _pr3(s)};
+async function payNP(m){noPr=true;try{await pay(m)}finally{noPr=false}}
 </script></body></html>
