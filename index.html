@@ -345,4 +345,23 @@ const up=async()=>{clearTimeout(tm);off();if(on){rdA=null;b.style.opacity='';b.s
 const off=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up)};
 document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 const tm=setTimeout(()=>{on=true;rdA=b;b.style.opacity='.55';b.style.pointerEvents='none';navigator.vibrate&&navigator.vibrate(30)},350)}
+let sp=[];
+document.head.insertAdjacentHTML('beforeend','<style>.wt #splrow{display:none!important}</style>');
+document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row" id="splrow" style="display:none"><button onclick="splitUI()">✂ تقسيم الحساب</button></div>');
+const _l6=lines;lines=function(){_l6();$('#splrow').style.display=curT&&cart.length?'flex':'none'};
+function splitUI(){if(!curT||!cart.length)return;sp=cart.map(()=>0);spDraw()}
+const spTot=()=>cart.reduce((a,l,k)=>a+l.p*(sp[k]||0),0);
+function spDraw(){const t=spTot();win('spl','تقسيم الحساب',`<b>اختر ما يدفعه هذا الشخص</b>${cart.map((l,k)=>`<div class="ln"><button class="mn" onclick="spQ(${k},-1)">−</button><span>${esc(dn(l))}${l.note?` <small class="nt">${esc(l.note)}</small>`:''} <small style="color:var(--mu)">من ${l.q} × ${Q(l.p)}</small></span><b class="q">${sp[k]}</b><b style="min-width:60px;text-align:left">${Q(l.p*sp[k])}</b><button class="pl" onclick="spQ(${k},1)">+</button></div>`).join('')}<div class="tot"><span>المطلوب منه</span><span>${Q(t)}</span></div><div class="row"><button onclick="sp=cart.map(l=>l.q);spDraw()">كل الباقي</button><input id="spn" type="number" min="2" value="2" style="flex:1" oninput="spE()"><span id="spe" style="flex:2;align-self:center"></span></div><div class="row"><button class="p" onclick="spPay('كاش')">كاش</button><button class="g" onclick="spPay('بطاقة')">بطاقة</button></div><div class="row"><button onclick="spPrint()">🧾 طباعة حسابه</button><button onclick="closeW('spl')">إغلاق</button></div>`);spE()}
+function spE(){const n=Math.max(2,+$('#spn').value||2);$('#spe').textContent='بالتساوي على '+n+': '+Q(total()/n)+' للشخص'}
+function spQ(k,d){sp[k]=Math.max(0,Math.min(cart[k].q,(sp[k]||0)+d));spDraw()}
+const spItems=()=>cart.map((l,k)=>({n:l.n,e:l.e||'',p:l.p,q:sp[k]||0,note:l.note||''})).filter(i=>i.q>0);
+function spPrint(){const it=spItems();if(!it.length)return toast('اختر أصنافاً أولاً');const t=TBL.find(x=>x.id===curT);printR({no:'—',t:Date.now(),u:cur.u,m:'غير مدفوعة',tot:spTot(),rc:0,items:it,tb:t.hall+' '+t.no,w:(TB[curT]||{}).waiter||'',unpaid:true})}
+async function spPay(meth){const it=spItems();if(!it.length)return toast('اختر أصنافاً أولاً');const t=TBL.find(x=>x.id===curT),o=TB[curT],tot=spTot();
+const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot,rc:tot,items:it,tb:t.hall+' '+t.no+' (جزء)',w:o?o.waiter:''};
+let ok=false;if(navigator.onLine){try{await recordSale(s);ok=true}catch(e){}}
+if(!ok){try{today.s.push(s)}catch(e){today.s=[...today.s,s]}saveToday()}
+try{printR(s)}catch(e){toast('تعذرت الطباعة')}
+cart.forEach((l,k)=>{l.q-=sp[k]||0;l.sent=Math.min(l.sent||0,l.q)});cart=cart.filter(l=>l.q>0);
+if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('spl');draw();toast('تم دفع الحساب كاملاً وأُغلقت الطاولة')}
+else{saveT();draw();splitUI();toast('تم دفع جزء من الحساب، اختر الشخص التالي')}}
 </script></body></html>
