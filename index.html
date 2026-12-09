@@ -298,4 +298,20 @@ const _rt=refreshTables;refreshTables=function(){_rt();const b=$('#tbb');if(b)b.
 renderReceipt=eval('('+renderReceipt.toString().replace("d.wrap(i.n,cN-16)","d.wrap(i.n,cN-16).concat(i.e?d.wrap(i.e,cN-16):[],i.note?d.wrap('('+i.note+')',cN-16):[])")+')');
 pay=eval('('+pay.toString().replace("p:l.p,q:l.q}))","p:l.p,q:l.q,note:l.note||''}))")+')');
 draft=eval('('+draft.toString().replace("p:l.p,q:l.q}))","p:l.p,q:l.q,note:l.note||''}))")+')');
+let ed=null,edD='';
+async function invDay(){const d=$('#idt').value,x=d===dstr()?today:await dayOf(d);invList=x.s;const T=x.s.reduce((a,s)=>a+s.tot,0);
+$('#ib').innerHTML=`<table><tr><th>#</th><th>الوقت</th><th>الكاشير</th><th>الدفع</th><th>الإجمالي</th><th></th></tr>${x.s.map((s,i)=>`<tr><td>${s.no}</td><td>${new Date(s.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.u)}</td><td>${s.void?'ملغاة':s.m}</td><td>${s.void?'<s>0</s>':Q(s.tot)}</td><td><button onclick='printInv(${i})'>طباعة</button> <button onclick='invEdit(${i})'>تعديل</button></td></tr><tr><td colspan=6 style='font-size:12px;color:var(--mu)'>${s.items.map(a=>esc(a.n)+' x'+a.q).join('، ')}${s.log?`<br><span style='color:var(--pr)'>عُدّلت بواسطة ${esc(s.log[s.log.length-1].by)} (من ${Q(s.log[0].from)})</span>`:''}</td></tr>`).reverse().join('')||'<tr><td>لا مبيعات</td></tr>'}</table><div class='tot'><span>الإجمالي</span><span>${Q(T)}</span></div>`}
+function invEdit(i){ed=JSON.parse(JSON.stringify(invList[i]));edD=$('#idt').value;edUI()}
+function edTot(){return ed.items.reduce((a,l)=>a+l.p*l.q,0)}
+function edUI(){win('ied','تعديل الفاتورة '+ed.no,`<div>${ed.items.map((l,k)=>`<div class="ln"><button class="mn" onclick="edQ(${k},-1)">−</button><span>${esc(l.n)} <small style="color:var(--mu)">${Q(l.p)}</small></span><b class="q">${l.q}</b><b style="min-width:60px;text-align:left">${Q(l.p*l.q)}</b><button class="pl" onclick="edQ(${k},1)">+</button></div>`).join('')}</div><div class="tot"><span>الإجمالي</span><span>${Q(edTot())}</span></div><b>إضافة صنف</b><div class="row"><select id="edi" style="flex:2">${M.map(i=>`<option value="${i.id}">${esc(i.n)} - ${Q(i.p)}</option>`).join('')}</select><button onclick="edAdd()">+ إضافة</button></div><b>طريقة الدفع</b><select id="edm"><option>كاش</option><option>بطاقة</option></select><div class="row"><button class="p" onclick="edSave()">حفظ التعديل</button><button onclick="edVoid()">إلغاء الفاتورة</button><button onclick="closeW('ied')">إغلاق</button></div>`);$('#edm').value=ed.m==='بطاقة'?'بطاقة':'كاش'}
+function edQ(k,d){ed.items[k].q+=d;if(ed.items[k].q<1)ed.items.splice(k,1);edUI()}
+function edAdd(){const i=M.find(x=>x.id===$('#edi').value),l=ed.items.find(x=>x.n===i.n&&!x.note&&x.p===i.p);l?l.q++:ed.items.push({n:i.n,e:eOf(i),p:i.p,q:1,note:''});edUI()}
+async function upSale(old,nw){if(!navigator.onLine)return toast('التعديل يحتاج اتصالاً بالإنترنت');const ref=fs.doc('days/'+edD);
+try{const r=await fs.runTransaction(async tx=>{const d=await tx.get(ref);if(!d.exists)throw 1;const v=d.data().v,k=(v.s||[]).findIndex(s=>s.t===old.t&&s.no===old.no);if(k<0)throw 2;v.s[k]=JSON.parse(JSON.stringify(nw));tx.set(ref,{v:JSON.parse(JSON.stringify(v))});return v});
+if(edD===dstr())today=Object.assign({s:[],e:[],p:[],w:[]},r);closeW('ied');await invDay();toast('تم التعديل');return true}catch(e){toast('تعذر التعديل، حاول مرة أخرى');return false}}
+async function edSave(){if(!ed.items.length)return toast('الفاتورة فارغة، استخدم إلغاء الفاتورة');const old=invList.find(s=>s.t===ed.t&&s.no===ed.no),nt=edTot();ed.m=$('#edm').value;ed.tot=nt;ed.rc=ed.m==='كاش'?Math.max(old.rc||0,nt):nt;
+ed.log=(old.log||[]).concat([{by:cur.u,t:Date.now(),from:old.tot,to:nt,m:old.m}]);const cp=JSON.parse(JSON.stringify(ed));
+if(await upSale(old,cp)&&confirm('طباعة الفاتورة المعدلة؟'))printR(cp)}
+async function edVoid(){if(!confirm('إلغاء الفاتورة بالكامل؟ سيصبح إجماليها صفراً.'))return;const old=invList.find(s=>s.t===ed.t&&s.no===ed.no);
+await upSale(old,Object.assign({},old,{void:true,tot:0,rc:0,log:(old.log||[]).concat([{by:cur.u,t:Date.now(),from:old.tot,to:0,m:old.m}])}))}
 </script></body></html>
