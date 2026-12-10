@@ -384,4 +384,36 @@ document.head.insertAdjacentHTML('beforeend','<style>.wt #inv button[onclick^="p
 document.querySelector('#inv button[onclick^="pay("]').parentElement.insertAdjacentHTML('afterend','<div class="row"><button onclick="payNP(\'كاش\')">كاش بدون طباعة</button><button onclick="payNP(\'بطاقة\')">بطاقة بدون طباعة</button></div>');
 let noPr=false;const _pr3=printR;printR=function(s){if(noPr)return;return _pr3(s)};
 async function payNP(m){noPr=true;try{await pay(m)}finally{noPr=false}}
+let gx=[],ag='A',subNP=false;
+const grp=l=>l.g||'A';
+function gList(){const s=new Set(cart.map(grp));gx.forEach(g=>s.add(g));if(!s.size)s.add('A');return [...s].sort()}
+const gTot=g=>cart.filter(l=>grp(l)===g).reduce((a,l)=>a+l.p*l.q,0);
+document.head.insertAdjacentHTML('beforeend','<style>.gc{border:1px solid var(--bd);border-radius:10px;padding:8px;margin:6px 0}.gc .ln{flex-wrap:wrap}.gc .ln button{font-size:12px;padding:2px 6px;min-width:0}</style>');
+document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row" id="subrow" style="display:none"></div>');
+function subRender(){const r=$('#subrow');if(!(curT&&cart.length)){r.style.display='none';return}r.style.display='flex';const gs=gList();if(!gs.includes(ag))ag=gs[0];
+r.innerHTML='<button onclick="subUI()">🧾 فواتير فرعية</button>'+(gs.length>1?gs.map(g=>`<button class="${g===ag?'p':''}" onclick="ag='${g}';lines()" style="flex:0 0 auto;min-width:46px">${g}</button>`).join(''):'')}
+const _l8=lines;lines=function(){_l8();if(gList().length>1&&curT)document.querySelectorAll('#lines .ln').forEach((r,k)=>{const s=r.querySelector('span');if(s&&cart[k])s.insertAdjacentHTML('afterbegin','<b style="color:var(--pr)">['+grp(cart[k])+']</b> ')});subRender()};
+const _ot=openT;openT=function(id){gx=[];ag='A';_ot(id)};
+add=function(id){const i=M.find(x=>x.id===id),gs=gList(),g0=gs.includes(ag)?ag:gs[0],l=cart.find(x=>x.id===id&&!x.note&&grp(x)===g0);l?l.q++:cart.push({id,n:i.n,e:eOf(i),p:i.p,q:1,g:g0});lines();saveT()};
+function gMerge(){const out=[];cart.forEach(l=>{const m=out.find(x=>x.id===l.id&&(x.note||'')===(l.note||'')&&grp(x)===grp(l)&&(x.sn||'')===(l.sn||''));if(m){m.q+=l.q;m.sent=(m.sent||0)+(l.sent||0)}else out.push(l)});cart=out}
+function gMv(k,to,n){const l=cart[k];if(!l)return;n=Math.min(n,l.q);const s=l.sent||0;
+if(n>=l.q){l.g=to}else{const q1=l.q-n,s1=Math.min(s,q1),s2=s-s1;l.q=q1;l.sent=s1;cart.splice(k+1,0,Object.assign({},l,{q:n,sent:s2,g:to}))}
+gMerge();lines();saveT();subDraw()}
+function subUI(){if(curT)subDraw()}
+function subNew(){const gs=gList(),n=String.fromCharCode(Math.max(...gs.map(g=>g.charCodeAt(0)))+1);if(n>'F')return toast('الحد الأقصى 6 فواتير فرعية');gx.push(n);lines();subDraw()}
+function subDraw(){const t=TBL.find(x=>x.id===curT);if(!t)return;const gs=gList(),tl=t.ph?(t.ty||'طلب هاتفي')+': '+t.no:t.hall+' طاولة '+t.no,pw=cur.role!=='waiter';
+win('sub','الفواتير الفرعية — '+tl,gs.map(g=>`<div class="gc"><div class="tot" style="font-size:17px"><span>فاتورة ${g}${g===ag?' (الإضافة هنا)':''}</span><span>${Q(gTot(g))}</span></div>${cart.map((l,k)=>grp(l)===g?`<div class="ln"><span>${esc(dn(l))}${l.note?` <small class="nt">${esc(l.note)}</small>`:''}</span><b class="q">×${l.q}</b><b style="min-width:55px;text-align:left">${Q(l.p*l.q)}</b>${gs.filter(h=>h!==g).map(h=>`<button onclick="gMv(${k},'${h}',1)">1←${h}</button><button onclick="gMv(${k},'${h}',999)">الكل←${h}</button>`).join('')}</div>`:'').join('')||'<small>فارغة</small>'}<div class="row"><button onclick="gPrint('${g}')">🖨 طباعة</button>${pw?`<button class="p" onclick="gPay('${g}','كاش')">كاش</button><button class="g" onclick="gPay('${g}','بطاقة')">بطاقة</button>`:''}<button onclick="ag='${g}';lines();subDraw()">الإضافة هنا</button></div></div>`).join('')+`<div class="row"><button onclick="subNew()">+ فاتورة فرعية</button>${pw?`<label><input type="checkbox" id="subnp" style="width:auto" ${subNP?'checked':''} onchange="subNP=this.checked"> الدفع بدون طباعة</label>`:''}<button onclick="closeW('sub')">إغلاق</button></div>`)}
+function gSale(g,m,unpaid){const t=TBL.find(x=>x.id===curT),o=TB[curT],it=cart.filter(l=>grp(l)===g).map(l=>({n:l.n,e:l.e||'',p:l.p,q:l.q,note:l.note||''})),tot=it.reduce((a,i)=>a+i.p*i.q,0);
+return{no:unpaid?'—':today.s.length+1,t:Date.now(),u:cur.u,m,tot,rc:unpaid?0:tot,items:it,tb:t.hall+' '+t.no,w:o?o.waiter:'',sub:g,cu:t.ph?t.no:'',ty:t.ph?(t.ty||''):'',unpaid:!!unpaid}}
+function gPrint(g){const s=gSale(g,'غير مدفوعة',true);if(!s.items.length)return toast('الفاتورة '+g+' فارغة');printR(s)}
+async function gPay(g,meth){const s=gSale(g,meth,false);if(!s.items.length)return toast('الفاتورة '+g+' فارغة');const np=$('#subnp')&&$('#subnp').checked;
+let ok=false;if(navigator.onLine){try{await recordSale(s);ok=true}catch(e){}}
+if(!ok){try{today.s.push(s)}catch(e){today.s=[...today.s,s]}saveToday()}
+if(!np){try{printR(s)}catch(e){toast('تعذرت الطباعة')}}
+cart=cart.filter(l=>grp(l)!==g);gx=gx.filter(x=>x!==g);
+if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('sub');draw();toast('أُغلقت الفاتورة '+g+' وأُغلقت الطاولة')}
+else{const gs=gList();if(!gs.includes(ag))ag=gs[0];saveT();lines();subDraw();toast('أُغلقت الفاتورة '+g+'، بقيت: '+gs.join('، '))}}
+renderReceipt=eval('('+renderReceipt.toString().replace("const tw=W-8","(s.sub&&(d.T('فاتورة فرعية: '+s.sub,1.4,1,'center'),d.R()));const tw=W-8")+')');
+receipt2=eval('('+receipt2.toString().replace("'Invoice فاتورة: '+s.no","'Invoice فاتورة: '+s.no+(s.sub?'  ['+s.sub+']':'')")+')');
+const _pay2=pay;pay=async function(m){if(curT&&gList().length>1&&!confirm('الطاولة مقسّمة إلى فواتير فرعية. هل تريد دفعها كلها معاً؟'))return;return _pay2(m)};
 </script></body></html>
