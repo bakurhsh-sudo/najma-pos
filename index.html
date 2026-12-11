@@ -416,4 +416,8 @@ else{const gs=gList();if(!gs.includes(ag))ag=gs[0];saveT();lines();subDraw();toa
 renderReceipt=eval('('+renderReceipt.toString().replace("const tw=W-8","(s.sub&&(d.T('فاتورة فرعية: '+s.sub,1.4,1,'center'),d.R()));const tw=W-8")+')');
 receipt2=eval('('+receipt2.toString().replace("'Invoice فاتورة: '+s.no","'Invoice فاتورة: '+s.no+(s.sub?'  ['+s.sub+']':'')")+')');
 const _pay2=pay;pay=async function(m){if(curT&&gList().length>1&&!confirm('الطاولة مقسّمة إلى فواتير فرعية. هل تريد دفعها كلها معاً؟'))return;return _pay2(m)};
+document.querySelectorAll('style').forEach(s=>{if(s.textContent.includes('.wt #splrow{display:none!important}'))s.textContent=s.textContent.replace('.wt #splrow{display:none!important}','')});
+const _sd=spDraw;spDraw=function(){_sd();if(cur.role==='waiter'){const w=$('#w-spl');if(w)w.querySelectorAll('button[onclick^="spPay("]').forEach(b=>b.remove())}};
+const _sp=spPay;spPay=function(m){if(cur.role==='waiter')return toast('الدفع للكاشير فقط');return _sp(m)};
+const _gp=gPay;gPay=function(g,m){if(cur.role==='waiter')return toast('الدفع للكاشير فقط');return _gp(g,m)};
 </script></body></html>
