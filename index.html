@@ -443,4 +443,40 @@ d.R();d.T('حسب الشركة',0.95,1,'right');Object.entries(by).sort((a,b)=>b
 function prCsv(){const r=prD;if(!r)return;const q=s=>'"'+String(s).replace(/"/g,'""')+'"',csv='\ufeff'+['التاريخ,الشركة,رقم الفاتورة,المبلغ,المدخل'].concat(r.rows.map(x=>[x.d,q(x.c),q(x.n),x.a,q(x.u)].join(','))).concat(['','الإجمالي,,,'+r.total]).join('\r\n'),a=document.createElement('a');
 a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='مشتريات_'+r.from+'_'+r.to+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 renderReceipt=eval('('+renderReceipt.toString().replace("d.LR('عدد الأصناف',String(s.items.length),1)","d.LR('عدد الأصناف',String(s.items.length),1);d.LR('إجمالي الكمية',String(s.items.reduce((a,i)=>a+i.q,0)),1)")+')');
+let vcR=null,vcL=[],vcT='',vcLang='ar-QA',vcU=[];
+const VN={واحد:1,واحده:1,اثنين:2,اثنان:2,اتنين:2,اثنتين:2,ثنين:2,ثلاثه:3,ثلاث:3,تلاته:3,تلات:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,ثمانيه:8,ثماني:8,تمانيه:8,تسعه:9,تسع:9,عشره:10,عشر:10,one:1,a:1,an:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+const NOTEW=new Set(['ملاحظه','ملاحظات','note','notes']),TRG=new Set(['بدون','بلا','مع','زياده','اكثر','اقل','قليل','قليله','حار','حاره','ساده','بارد','سخن','without','no','with','extra','less','spicy','mild','plain','hot','cold','light']);
+const FILL=new Set(['و','and','ثم','then','اريد','ابغي','ابي','عايز','بدي','من','فضلك','لو','سمحت','i','want','would','like','please','give','me','order','get','can','have','طلب','عندنا','هات','اعطني']);
+const nzv=s=>String(s).toLowerCase().replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0600-\u06FFa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const kyv=t=>t.replace(/^و(?=.{3,})/,'').replace(/^ال(?=.{3,})/,'');
+function lvd(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i].concat(Array(n).fill(0)));for(let j=0;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function teq(a,b){if(a===b)return true;const m=Math.max(a.length,b.length);if(m>=4&&Math.abs(a.length-b.length)<=1&&lvd(a,b)<=1)return true;return m>=8&&lvd(a,b)<=2}
+function vcIndex(){const stop=new Set(['و','مع','من','في','ب','of','with','and','the','an','or']);return M.map(i=>{const tk=(nzv(i.n)+' '+nzv(eOf(i))).split(' ').map(t=>{const v=VN[t];return v!==undefined?String(v):kyv(t)}).filter(t=>t.length>1&&!stop.has(t)||/^\d+$/.test(t));return{id:i.id,K:[...new Set(tk)]}})}
+function vcParse(text){const idx=vcIndex(),raw=String(text).split(/\s+/).filter(t=>nzv(t)),nr=raw.map(nzv),n=raw.length,
+qn=nr.map(t=>{const v=VN[t]!==undefined?VN[t]:VN[kyv(t)];return v!==undefined?v:(/^\d+$/.test(t)?+t:null)}),kt=nr.map((t,i)=>qn[i]!==null?String(qn[i]):kyv(t)),ms=[];
+for(let i=0;i<n;){let hit=null;if(qn[i]===null){for(let L=Math.min(6,n-i);L>=1&&!hit;L--){const sp=kt.slice(i,i+L),c=idx.map(x=>({id:x.id,K:x.K,m:sp.filter(t=>x.K.some(k=>teq(t,k))).length})).filter(o=>o.m===L).map(o=>({id:o.id,rec:o.m/o.K.length}));if(c.length){c.sort((a,b)=>b.rec-a.rec);hit={i,j:i+L,c}}}}
+if(hit){ms.push(hit);i=hit.j}else i++}
+const used=new Set();ms.forEach(m=>{for(let k=m.i;k<m.j;k++)used.add(k)});
+ms.forEach(m=>{const b=m.i-1;if(b>=0&&qn[b]!==null&&!used.has(b)){m.q=Math.min(99,qn[b]);used.add(b)}});
+ms.forEach(m=>{if(m.q===undefined&&m.j<n&&qn[m.j]!==null&&!used.has(m.j)){m.q=Math.min(99,qn[m.j]);used.add(m.j)}});
+ms.forEach((m,k)=>{if(m.q===undefined)m.q=1;const end=k+1<ms.length?ms[k+1].i:n,parts=[];let cu=null;
+for(let t=m.j;t<end;t++){if(used.has(t))continue;const w=kyv(nr[t]);if(NOTEW.has(w)||NOTEW.has(nr[t])){if(cu&&cu.length)parts.push(cu);cu=[];used.add(t)}else if(TRG.has(w)||TRG.has(nr[t])){if(cu&&cu.length&&cu.every(x=>TRG.has(kyv(nzv(x)))))cu.push(raw[t].replace(/^و(?=\S{3,})/,''));else{if(cu&&cu.length)parts.push(cu);cu=[raw[t].replace(/^و(?=\S{3,})/,'')]}used.add(t)}else if(FILL.has(nr[t])||FILL.has(w)){used.add(t)}else if(cu){cu.push(raw[t]);used.add(t)}}
+if(cu&&cu.length)parts.push(cu);m.note=parts.map(p=>p.join(' ')).join('، ')});
+vcU=[];raw.forEach((t,i)=>{if(!used.has(i)&&!FILL.has(nr[i])&&!FILL.has(kyv(nr[i])))vcU.push(t)});
+ms.forEach(m=>vcL.push({c:m.c.slice(0,6).map(o=>o.id),id:m.c[0].id,q:m.q,note:m.note||''}));vcShow()}
+function voiceUI(){vcL=[];vcU=[];vcT='';vcR=null;win('vc','طلب صوتي / Voice order',`<div class="row"><button class="p" onclick="vcStart('ar-QA')">🎤 تحدث بالعربي</button><button class="p" onclick="vcStart('en-US')">🎤 Speak English</button></div><div id="vcs" style="min-height:44px;padding:6px;font-size:15px;color:var(--mu)">اضغط وتحدث. مثال: اثنين شاورما دجاج بدون ثوم وحمص واحد<br>Example: two chicken shawarma without garlic and one hummus</div><div id="vcr"></div>`)}
+function vcStart(lang){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('المتصفح لا يدعم الأوامر الصوتية، استخدم Chrome');
+if(vcR){try{vcR.stop()}catch(e){}return}
+vcLang=lang;const r=new SR();vcR=r;r.lang=lang;r.interimResults=true;r.continuous=true;vcT='';$('#vcs').textContent='🎤 أستمع... اضغط مرة أخرى للإيقاف / Listening... tap again to stop';
+r.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';vcT=t.trim();$('#vcs').textContent='🎤 '+vcT};
+r.onerror=e=>toast(e.error==='not-allowed'?'اسمح للمتصفح باستخدام المايكروفون':'تعذر التعرف على الصوت');
+r.onend=()=>{vcR=null;if(vcT)vcParse(vcT);else $('#vcs').textContent='لم أسمع شيئاً، حاول مرة أخرى / Nothing heard'};
+r.start()}
+function vcShow(){if(!$('#vcr'))return;$('#vcs').textContent=vcT?'✓ '+vcT:'';
+$('#vcr').innerHTML=(vcL.length?vcL.map((l,k)=>`<div class="gc"><div class="row"><select onchange="vcL[${k}].id=this.value" style="flex:3">${l.c.map(id=>{const i=M.find(x=>x.id===id);return`<option value="${id}" ${id===l.id?'selected':''}>${esc(i.n)}${eOf(i)?' / '+esc(eOf(i)):''}</option>`}).join('')}</select><button onclick="vcQ(${k},-1)">−</button><b>${l.q}</b><button onclick="vcQ(${k},1)">+</button><button onclick="vcL.splice(${k},1);vcShow()">×</button></div><input value="${esc(l.note)}" placeholder="ملاحظة / Note" oninput="vcL[${k}].note=this.value"></div>`).join(''):'<p>لم أتعرف على أي صنف، حاول مرة أخرى بصوت أوضح.</p>')+(vcU.length?`<small style="color:var(--pr)">كلمات لم أفهمها: ${esc(vcU.join(' '))}</small>`:'')+`<div class="row"><button class="p" onclick="vcAdd()">✔ إضافة للطلب / Add to order</button><button onclick="vcStart(vcLang)">🎤 أضف المزيد</button><button onclick="closeW('vc')">إلغاء</button></div><small>راجع الطلب ثم اضغط 🍳 إرسال للمطبخ</small>`}
+function vcQ(k,d){vcL[k].q=Math.max(1,Math.min(99,vcL[k].q+d));vcShow()}
+function vcAdd(){if(!vcL.length)return toast('لا توجد أصناف');const gs=gList(),g0=gs.includes(ag)?ag:gs[0];
+vcL.forEach(l=>{const i=M.find(x=>x.id===l.id),nt=(l.note||'').trim(),x=cart.find(c=>c.id===l.id&&(c.note||'')===nt&&grp(c)===g0);if(x)x.q+=l.q;else cart.push({id:l.id,n:i.n,e:eOf(i),p:i.p,q:l.q,note:nt,g:g0})});
+closeW('vc');lines();saveT();toast('أُضيفت الأصناف، راجعها ثم اضغط إرسال للمطبخ')}
+document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row"><button class="g" onclick="voiceUI()">🎤 طلب صوتي</button></div>');
 </script></body></html>
