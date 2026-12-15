@@ -72,8 +72,8 @@ async function doForgot(){const e=$('#lu').value.trim();if(!e)return $('#le').te
 function logout(){auth.signOut()}
 
 async function dayOf(d){const r=await G('days/'+d,{s:[],e:[]});r.s=r.s||[];r.e=r.e||[];r.p=r.p||[];r.w=r.w||[];return r}
-let today={s:[],e:[]};
-async function loadDay(){today=await dayOf(dstr());WK=await G('pos/workers',[])}
+let todayKey=dstr(),today={s:[],e:[]};
+async function loadDay(){const k=dstr();today=await dayOf(k);todayKey=k;WK=await G('pos/workers',[])}
   let WK=[];
 const saveToday=()=>S('days/'+dstr(),today);
 function draw(){const cs=['الكل',...new Set(M.map(i=>i.c))];$('#cats').innerHTML=`<button class="g" onclick="newItem()">＋ إضافة صنف</button><button class="${editOn?'p':''}" onclick="editOn=!editOn;draw()">✎ تعديل الأصناف${editOn?' (مفعّل)':''}</button>`+cs.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
@@ -162,7 +162,7 @@ document.querySelector('header .sp').insertAdjacentHTML('beforebegin','<span id=
 function netUI(){const e=$('#cl'),on=navigator.onLine;e.textContent=on?'☁ سحابي':'⚠ غير سحابي';e.classList.toggle('off',!on)}
 addEventListener('online',netUI);addEventListener('offline',netUI);netUI();
 TR.push(['غير سحابي','Offline'],['سحابي','Cloud']);TR.sort((a,b)=>b[0].length-a[0].length);
-async function S(path,v){try{await Promise.race([fs.doc(path).set({v:JSON.parse(JSON.stringify(v))}),new Promise(r=>setTimeout(r,1500))])}catch(e){toast('تعذر الحفظ السحابي')}} 
+async function S(path,v){try{await fs.doc(path).set({v:JSON.parse(JSON.stringify(v))})}catch(e){toast('تعذر الحفظ السحابي')}} 
 const HALLS=[['صالة المطعم',9,'r'],['صالة العائلات',8,'f']];
 const TBL=[];HALLS.forEach(h=>{for(let i=1;i<=h[1];i++)TBL.push({id:h[2]+i,hall:h[0],no:i})});
 let TB={},curT=null,unsub=null,stT;
@@ -194,7 +194,7 @@ function kitchenHTML(t,nw){return `<html dir='rtl'><head><meta charset='utf-8'><
 function sendKitchen(){if(!curT)return toast('اختر طاولة أولاً');const nw=cart.filter(l=>l.q>(l.sent||0));if(!nw.length)return toast('لا توجد أصناف جديدة للإرسال');const t=TBL.find(x=>x.id===curT);
 try{printTxt(kitchenTxt(t,nw),kitchenHTML(t,nw))}catch(e){toast('تعذرت الطباعة')}cart.forEach(l=>l.sent=l.q);lines();saveT();toast('أُرسل للمطبخ')}
 function printR(s){let a=receipt2(s),h=receiptHTML(s);if(s.tb){const L=a.split('\n');L.splice(4,0,'طاولة Table: '+s.tb+(s.w?'  النادل: '+s.w:''));a=L.join('\n');h=h.replace('Tel: 44355226</div>','Tel: 44355226<br><b>طاولة Table: '+esc(s.tb)+(s.w?' | النادل: '+esc(s.w):'')+'</b></div>')}printTxt(a,h)}
-async function recordSale(s){const ref=fs.doc('days/'+dstr());const r=await Promise.race([fs.runTransaction(async tx=>{const d=await tx.get(ref),v=d.exists?d.data().v:{s:[],e:[]};v.s=v.s||[];s.no=v.s.length+1;v.s.push(s);tx.set(ref,{v:JSON.parse(JSON.stringify(v))});return v}),new Promise((_,j)=>setTimeout(j,3500))]);today=Object.assign({s:[],e:[],p:[],w:[]},r)}
+async function recordSale(s){const key=dstr(),ref=fs.doc('days/'+key);const r=await fs.runTransaction(async tx=>{const d=await tx.get(ref),v=d.exists?d.data().v:{s:[],e:[]};v.s=v.s||[];s.no=v.s.length+1;v.s.push(s);tx.set(ref,{v:JSON.parse(JSON.stringify(v))});return v});today=Object.assign({s:[],e:[],p:[],w:[]},r);todayKey=key}
 async function pay(meth){if(!cart.length)return toast('الفاتورة فارغة');const t=total();if(meth==='كاش'&&got&&got<t)return toast('المبلغ المستلم أقل من الإجمالي');
 const tb=curT?TBL.find(x=>x.id===curT):null,o=curT?TB[curT]:null;
 const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot:t,rc:meth==='كاش'&&got?got:t,items:cart.map(l=>({n:l.n,e:l.e||'',p:l.p,q:l.q})),tb:tb?tb.hall+' '+tb.no:'',w:o?o.waiter:''};
@@ -202,7 +202,7 @@ let ok=false;if(navigator.onLine){try{await recordSale(s);ok=true}catch(e){}}
 if(!ok){try{today.s.push(s)}catch(e){today.s=[...today.s,s]}saveToday()}
 try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 if(curT){const id=curT;curT=null;putT(id,[])}cart=[];got=0;draw();toast('تم البيع')}
-const _iu=invUI;invUI=async function(){try{today=await dayOf(dstr())}catch(e){}_iu()};
+const _iu=invUI;invUI=async function(){try{await ensureCurrentDay()}catch(e){}_iu()};
 function PS(){let o={};try{o=JSON.parse(localStorage.getItem('ps')||'{}')}catch(e){}return Object.assign({w:576,fs:24,copies:1,logo:'',grid:true,pay:true,mode:'img',nm:'مطعم نجمة دمشق',br:'فرع المنتزه   هاتف 44355226-44355227',ft:'أهلاً وسهلاً، تشرفنا بزيارتكم'},o)}
 const bd=t=>String(t).replace(/\d+(?:[-\/:.]\d+)+/g,'\u2066$&\u2069');
 function D(){const P=PS(),W=P.w,f=P.fs,c=document.createElement('canvas');c.width=W;c.height=6000;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,6000);x.fillStyle='#000';x.strokeStyle='#000';x.direction='rtl';x.textBaseline='top';
@@ -250,7 +250,7 @@ document.body.insertAdjacentHTML('beforeend','<div id="ptr"></div>');
 TR.push(['اسحب للتحديث','Pull to refresh'],['اترك للتحديث','Release to refresh'],['جارٍ التحديث','Refreshing']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function refreshAll(){if(!cur)return;const p=$('#ptr');p.className='on';p.textContent='جارٍ التحديث...';
 try{const m=await G('pos/menu',null);if(m)M=m.map(i=>i.e!==undefined?i:{...i,e:''});
-today=await dayOf(dstr());WK=await G('pos/workers',[]);
+const k=dstr();today=await dayOf(k);todayKey=k;WK=await G('pos/workers',[]);
 if(curT){await new Promise(r=>setTimeout(r,900));const o=TB[curT];if(o)cart=JSON.parse(JSON.stringify(o.items))}
 cart.forEach(l=>{const i=M.find(x=>x.id===l.id);if(i){l.n=i.n;l.e=eOf(i);l.p=i.p}});
 draw();refreshTables();toast('تم التحديث')}catch(e){toast('تعذر التحديث، تحقق من الاتصال')}p.className=''}
@@ -512,4 +512,24 @@ function shRange(){const t=dstr();win('shr','مبيعات الموظفين لف�
 function shRQ(k){const n=new Date();let f=dstr(new Date(n.getFullYear(),n.getMonth(),n.getDate()-(k>0?k:0))),t=k===1?f:dstr();if(k===-1)f=dstr(new Date(n.getFullYear(),n.getMonth(),1));$('#rf').value=f;$('#rt').value=t;shRun()}
 async function shRun(){const f=$('#rf').value.split('-').map(Number),t=$('#rt').value.split('-').map(Number);if(f.length<3||t.length<3)return;const a=new Date(f[0],f[1]-1,f[2]).getTime(),b=new Date(t[0],t[1]-1,t[2],23,59,59,999).getTime();if(b<a)return toast('اختر فترة صحيحة');
 $('#rb').innerHTML='<p>جارٍ الحساب...</p>';try{shR=await shCalc(a,b,31);$('#rb').innerHTML=shHtml(shR)+'<div class="row"><button onclick="shPrintRep(shR)">🖨 طباعة</button></div>'}catch(e){$('#rb').innerHTML='<p>تعذر الحساب</p>'}}
+
+async function ensureCurrentDay(){const k=dstr();if(todayKey!==k){today=await dayOf(k);todayKey=k;if(cur)draw()}return today}
+const _dateW=W;W=async function(k){if(['sales','exp','pur','wk'].includes(k))await ensureCurrentDay();return _dateW(k)};
+const _dateInvDay=invDay;invDay=async function(){if($('#idt')&&$('#idt').value===dstr())await ensureCurrentDay();return _dateInvDay()};
+const _datePay=pay;pay=async function(m){await ensureCurrentDay();return _datePay(m)};
+const _dateAddExp=addExp;addExp=async function(){await ensureCurrentDay();return _dateAddExp()};
+const _dateAddPur=addPur;addPur=async function(){await ensureCurrentDay();return _dateAddPur()};
+const _dateDelPur=delPur;delPur=async function(i){await ensureCurrentDay();return _dateDelPur(i)};
+const _dateAddW=addW;addW=async function(){await ensureCurrentDay();return _dateAddW()};
+const _dateDelW=delW;delW=async function(i){await ensureCurrentDay();return _dateDelW(i)};
+const _dateGPay=gPay;gPay=async function(g,m){await ensureCurrentDay();return _dateGPay(g,m)};
+const _dateSpPay=spPay;spPay=async function(m){await ensureCurrentDay();return _dateSpPay(m)};
+const _dateLast=printLast;printLast=async function(){await ensureCurrentDay();return _dateLast()};
+const _datePrintPur=printPur;printPur=async function(){await ensureCurrentDay();return _datePrintPur()};
+const _datePrRun=prRun;prRun=async function(){await ensureCurrentDay();return _datePrRun()};
+const _dateShUI=shUI;shUI=async function(){await ensureCurrentDay();return _dateShUI()};
+const _dateShRun=shRun;shRun=async function(){await ensureCurrentDay();return _dateShRun()};
+const _dateShClose=shClose;shClose=async function(){await ensureCurrentDay();return _dateShClose()};
+setInterval(()=>{if(cur)ensureCurrentDay().catch(()=>{})},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)ensureCurrentDay().catch(()=>{})});
 </script></body></html>
