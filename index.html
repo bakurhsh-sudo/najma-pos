@@ -479,4 +479,37 @@ function vcAdd(){if(!vcL.length)return toast('لا توجد أصناف');const g
 vcL.forEach(l=>{const i=M.find(x=>x.id===l.id),nt=(l.note||'').trim(),x=cart.find(c=>c.id===l.id&&(c.note||'')===nt&&grp(c)===g0);if(x)x.q+=l.q;else cart.push({id:l.id,n:i.n,e:eOf(i),p:i.p,q:l.q,note:nt,g:g0})});
 closeW('vc');lines();saveT();toast('أُضيفت الأصناف، راجعها ثم اضغط إرسال للمطبخ')}
 document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row"><button class="g" onclick="voiceUI()">🎤 طلب صوتي</button></div>');
+let SH=null;
+const shf=t=>{const x=new Date(t);return dstr(x)+' '+hm(x)};
+document.head.insertAdjacentHTML('beforeend','<style>.wt header button[onclick="shUI()"]{display:none}</style>');
+document.querySelector('header .sp').insertAdjacentHTML('afterend','<button onclick="shUI()">🕒 الوردية</button>');
+async function shCalc(a,b,maxd){const days=[];for(let d=new Date(a);dstr(d)<=dstr(new Date(b));d.setDate(d.getDate()+1)){days.push(dstr(d));if(days.length>(maxd||8))break}
+const ds=await Promise.all(days.map(k=>k===dstr()?Promise.resolve(today):dayOf(k))),by={};let tot=0,cash=0,card=0,n=0,exp=0,pur=0,wd=0;
+ds.forEach(x=>{(x.s||[]).forEach(s=>{if(s.void||s.t<a||s.t>b)return;const u=s.u||'?',o=by[u]||(by[u]={u,n:0,cash:0,card:0,tot:0});o.n++;o.tot+=s.tot;if(s.m==='كاش'){o.cash+=s.tot;cash+=s.tot}else{o.card+=s.tot;card+=s.tot}n++;tot+=s.tot});
+(x.e||[]).forEach(e=>{if(e.t>=a&&e.t<=b)exp+=e.a});(x.p||[]).forEach(p=>{if(p.t>=a&&p.t<=b)pur+=p.a});(x.w||[]).forEach(w=>{if(w.k==='dr'&&w.t>=a&&w.t<=b)wd+=w.a})});
+return{start:a,end:b,n,tot,cash,card,exp,pur,wd,net:cash-exp-pur-wd,rows:Object.values(by).sort((x,y)=>y.tot-x.tot)}}
+function shHtml(r){return`<div class="cards"><div>عدد الفواتير<b>${r.n}</b></div><div>إجمالي المبيعات<b>${Q(r.tot)}</b></div><div>كاش<b>${Q(r.cash)}</b></div><div>بطاقة<b>${Q(r.card)}</b></div></div><b>مبيعات كل موظف</b><table><tr><th>الموظف</th><th>فواتير</th><th>كاش</th><th>بطاقة</th><th>الإجمالي</th></tr>${r.rows.map(o=>`<tr><td>${esc(o.u)}</td><td>${o.n}</td><td>${Q(o.cash)}</td><td>${Q(o.card)}</td><td><b>${Q(o.tot)}</b></td></tr>`).join('')||'<tr><td colspan=5>لا توجد مبيعات</td></tr>'}</table><div class="cards"><div>المصاريف<b>${Q(r.exp)}</b></div><div>المشتريات<b>${Q(r.pur)}</b></div><div>سحوبات العمال<b>${Q(r.wd)}</b></div><div>صافي النقد المتوقع<b>${Q(r.net)}</b></div></div>`}
+function shPrintRep(r){const d=D();d.T(PS().nm,1.3,1);d.T('تقرير '+(r.name?'وردية '+r.name:'مبيعات الموظفين'),1.1,1);d.T(shf(r.start)+'  ←  '+shf(r.end),0.8,0);d.R();
+d.T('حسب الموظف',0.95,1,'right');r.rows.forEach(o=>{d.LR(o.u+' ('+o.n+' فاتورة)',Q(o.tot),0.9,1);d.LR('   كاش',Q(o.cash),0.8);d.LR('   بطاقة',Q(o.card),0.8)});d.R();
+d.LR('عدد الفواتير',String(r.n),0.95);d.LR('إجمالي المبيعات',Q(r.tot),1.2,1);d.LR('كاش',Q(r.cash),0.95);d.LR('بطاقة',Q(r.card),0.95);d.R();
+d.LR('المصاريف',Q(r.exp),0.9);d.LR('المشتريات',Q(r.pur),0.9);d.LR('سحوبات العمال',Q(r.wd),0.9);d.LR('صافي النقد المتوقع',Q(r.net),1.1,1);d.R();
+if(r.closedBy)d.T('أغلقها: '+r.closedBy,0.8,0);d.T('طُبع '+dstr()+'  '+hm(),0.75,0);sendCanvas(d.done())}
+let shR=null;
+async function shUI(){win('sh','الوردية','<p>جارٍ التحميل...</p>');try{SH=await G('pos/shift',null)}catch(e){}shDraw()}
+async function shDraw(){const tl='<div class="row"><button onclick="shRange()">👥 مبيعات الموظفين لفترة</button><button onclick="shSaved()">📁 الورديات المحفوظة</button></div>';
+if(!SH){win('sh','الوردية',`<p>لا توجد وردية مفتوحة.</p><select id="shn"><option>الصباحية</option><option>المسائية</option></select><div class="row"><button class="p" onclick="shOpen(false)">▶ بدء الوردية من الآن</button><button onclick="shOpen(true)">▶ بدء من أول اليوم</button></div>${tl}`);return}
+win('sh','الوردية','<p>جارٍ الحساب...</p>');shR=await shCalc(SH.start,Date.now());shR.name=SH.name;
+win('sh','الوردية: '+SH.name,`<div style="font-size:13px;color:var(--mu)">بدأت ${shf(SH.start)} بواسطة ${esc(SH.by||'')}</div>${shHtml(shR)}<div class="row"><button onclick="shPrintRep(shR)">🖨 طباعة التقرير</button><button onclick="shDraw()">↻ تحديث</button></div><div class="row"><button class="p" onclick="shClose()">🔒 إغلاق الوردية وحفظ التقرير (تصفير)</button></div>${tl}`)}
+async function shOpen(fromDay){const n=new Date(),st=fromDay?new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime():Date.now();SH={id:'s'+Date.now().toString(36),name:$('#shn').value,start:st,by:cur.u};await S('pos/shift',SH);shDraw()}
+async function shClose(){if(!SH)return;if(!confirm('إغلاق الوردية وحفظ تقريرها وبدء وردية جديدة؟'))return;const end=Date.now(),r=await shCalc(SH.start,end),rep=Object.assign(r,{id:SH.id,name:SH.name,by:SH.by,closedBy:cur.u,closedAt:end}),
+nx={id:'s'+end.toString(36),name:SH.name==='الصباحية'?'المسائية':'الصباحية',start:end+1,by:cur.u},id=SH.id;
+try{await fs.runTransaction(async tx=>{const rf=fs.doc('pos/shift'),d=await tx.get(rf);if(!d.exists||d.data().v.id!==id)throw 1;tx.set(fs.doc('shifts/'+id),{v:JSON.parse(JSON.stringify(rep))});tx.set(rf,{v:nx})})}catch(e){return toast('تعذر الإغلاق: تحقق من الاتصال أو أن الوردية لم تُغلق من جهاز آخر')}
+SH=nx;toast('أُغلقت الوردية وحُفظ التقرير');shPrintRep(rep);shDraw()}
+async function shSaved(){win('shs','الورديات المحفوظة','<p>جارٍ التحميل...</p>');try{const sn=await fs.collection('shifts').get(),L=[];sn.forEach(d=>{if(d.data().v)L.push(d.data().v)});L.sort((a,b)=>(b.closedAt||0)-(a.closedAt||0));window.shL=L;
+win('shs','الورديات المحفوظة',L.map((r,i)=>`<div class="row"><button style="flex:1" onclick="shOpenRep(${i})">${esc(r.name)} · ${shf(r.start)} · ${Q(r.tot)}</button></div>`).join('')||'<p>لا توجد ورديات محفوظة بعد.</p>')}catch(e){win('shs','الورديات المحفوظة','<p>تعذر التحميل</p>')}}
+function shOpenRep(i){const r=window.shL[i];shR=r;win('shr2','وردية '+r.name+' — '+shf(r.start),`${shHtml(r)}<div class="row"><button onclick="shPrintRep(shR)">🖨 طباعة</button><button onclick="closeW('shr2')">إغلاق</button></div><small>أغلقها ${esc(r.closedBy||'')} ${r.closedAt?shf(r.closedAt):''}</small>`)}
+function shRange(){const t=dstr();win('shr','مبيعات الموظفين لفترة',`<div class="row"><div style="flex:1"><b>من</b><input type="date" id="rf" value="${t}"></div><div style="flex:1"><b>إلى</b><input type="date" id="rt" value="${t}"></div></div><div class="row"><button onclick="shRQ(0)">اليوم</button><button onclick="shRQ(1)">أمس</button><button onclick="shRQ(7)">آخر 7 أيام</button><button onclick="shRQ(-1)">هذا الشهر</button></div><button class="p" onclick="shRun()">عرض</button><div id="rb"></div>`);shRun()}
+function shRQ(k){const n=new Date();let f=dstr(new Date(n.getFullYear(),n.getMonth(),n.getDate()-(k>0?k:0))),t=k===1?f:dstr();if(k===-1)f=dstr(new Date(n.getFullYear(),n.getMonth(),1));$('#rf').value=f;$('#rt').value=t;shRun()}
+async function shRun(){const f=$('#rf').value.split('-').map(Number),t=$('#rt').value.split('-').map(Number);if(f.length<3||t.length<3)return;const a=new Date(f[0],f[1]-1,f[2]).getTime(),b=new Date(t[0],t[1]-1,t[2],23,59,59,999).getTime();if(b<a)return toast('اختر فترة صحيحة');
+$('#rb').innerHTML='<p>جارٍ الحساب...</p>';try{shR=await shCalc(a,b,31);$('#rb').innerHTML=shHtml(shR)+'<div class="row"><button onclick="shPrintRep(shR)">🖨 طباعة</button></div>'}catch(e){$('#rb').innerHTML='<p>تعذر الحساب</p>'}}
 </script></body></html>
