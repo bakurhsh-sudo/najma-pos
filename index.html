@@ -534,17 +534,25 @@ setInterval(()=>{if(cur)ensureCurrentDay().catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)ensureCurrentDay().catch(()=>{})});
 
 /* سعر خاص بسطر السلة للطلب الجاري؛ لا يكتب إلى pos/menu. */
-document.head.insertAdjacentHTML('beforeend','<style>.line-price{cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;touch-action:none;user-select:none;-webkit-user-select:none}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.line-price{cursor:pointer;display:inline-block;padding:3px 8px;margin:0 2px;border:1px dashed var(--mu);border-radius:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}</style>');
 const _cartPriceLines=lines;
-lines=function(){_cartPriceLines();document.querySelectorAll('#lines .ln').forEach((r,k)=>{const p=r.querySelector('span > small[style*="color:var(--mu)"]');if(p){p.classList.add('line-price');p.dataset.priceIndex=k;p.title='اضغط مطولاً لتغيير سعر هذا السطر في الطلب الحالي'}})};
+lines=function(){_cartPriceLines();document.querySelectorAll('#lines .ln').forEach((r,k)=>{const p=r.querySelector('span > small[style*="color:var(--mu)"]');if(p){p.classList.add('line-price');p.dataset.priceIndex=k;p.title='اضغط لتغيير سعر هذا السطر في الطلب الحالي'}})};
 function cartPriceUI(k){const l=cart[k];if(!l)return;win('lineprice','تغيير سعر الطلب',`<p>غيّر سعر هذا السطر في الطلب الحالي فقط.</p><label for="linePriceInput">السعر الجديد (ر.ق)</label><input id="linePriceInput" type="number" min="0" step="0.01" value="${l.p}" inputmode="decimal"><small style="color:var(--mu)">لن يتغير سعر الصنف المحفوظ في القائمة.</small><div class="row"><button class="p" onclick="cartPriceSave(${k})">حفظ لهذا الطلب</button><button onclick="closeW('lineprice')">إلغاء</button></div>`)}
 function cartPriceSave(k){const l=cart[k],input=$('#linePriceInput');if(!l||!input||input.value.trim()==='')return toast('أدخل سعراً صحيحاً');const p=Number(input.value);if(!Number.isFinite(p)||p<0)return toast('أدخل سعراً صحيحاً (صفر أو أكثر)');l.p=Math.round((p+Number.EPSILON)*100)/100;l.priceOverride=true;closeW('lineprice');lines();saveT();toast('تم تغيير السعر لهذا الطلب فقط')}
-let cartPriceTimer=null,cartPriceLong=false;
 const cartLinesEl=$('#lines');
-cartLinesEl.addEventListener('pointerdown',e=>{const p=e.target.closest('.line-price');if(!p||(e.pointerType==='mouse'&&e.button!==0))return;clearTimeout(cartPriceTimer);cartPriceLong=false;const k=Number(p.dataset.priceIndex);cartPriceTimer=setTimeout(()=>{cartPriceTimer=null;cartPriceLong=true;cartPriceUI(k);setTimeout(()=>{cartPriceLong=false},1000)},550)},true);
-const cancelCartPricePress=()=>{clearTimeout(cartPriceTimer);cartPriceTimer=null};
-cartLinesEl.addEventListener('pointerup',cancelCartPricePress,true);
-cartLinesEl.addEventListener('pointercancel',cancelCartPricePress,true);
-cartLinesEl.addEventListener('contextmenu',e=>{if(e.target.closest('.line-price'))e.preventDefault()},true);
-cartLinesEl.addEventListener('click',e=>{if(cartPriceLong){e.preventDefault();e.stopImmediatePropagation();cartPriceLong=false}},true);
-</script></body></html>
+cartLinesEl.addEventListener('click',e=>{const p=e.target.closest('.line-price');if(!p)return;e.preventDefault();e.stopPropagation();cartPriceUI(Number(p.dataset.priceIndex))},true);
+const _cpUI=cartPriceUI;cartPriceUI=function(k){_cpUI(k);setTimeout(()=>{const i=$('#linePriceInput');if(i){i.focus();i.select()}},60)};
+
+/* طباعة الإيصال (وضع الصورة) بالعربية والإنجليزية معاً */
+renderReceipt=eval('('+renderReceipt.toString()
+ .replace("d.T(P.nm,1.5,1);","d.T(P.nm,1.5,1);d.T('DMASCUS STAR RESTURANT',1.1,1);")
+ .replace("d.T(P.br,0.85,0);","d.T(P.br,0.85,0);d.T('Al Muntazah Branch',0.85,0);")
+ .replace("d.LR('فاتورة رقم: '+s.no,","d.LR('فاتورة رقم / Invoice: '+s.no,")
+ .replace("d.T('الكاشير: '+s.u,","d.T('الكاشير / Cashier: '+s.u,")
+ .replace("'الطاولة: '","'الطاولة / Table: '")
+ .replace("[['الكمية',xR,xQ],['الصنف',xQ,xN],['السعر',xN,xL]].forEach(h=>x.fillText(h[0],(h[1]+h[2])/2,d.y+4));d.y+=lh+8;","[['الكمية','Qty',xR,xQ],['الصنف','Item',xQ,xN],['السعر','Price',xN,xL]].forEach(h=>{const cx=(h[2]+h[3])/2;x.fillText(h[0],cx,d.y+4);x.fillText(h[1],cx,d.y+4+lh)});d.y+=lh*2+8;")
+ .replace("'*** غير مدفوعة ***'","'*** غير مدفوعة / UNPAID ***'")
+ .replace("d.LR('عدد الأصناف',","d.LR('عدد الأصناف / Items',")
+ .replace("d.LR('إجمالي الكمية',","d.LR('إجمالي الكمية / Total Qty',")
+ .replace("d.LR('الإجمالي',Q(s.tot)","d.LR('الإجمالي / Total',Q(s.tot)")
+ .replace("d.LR('الدفع',s.m,0.85)","d.LR('الدفع / Payment',s.m==='كاش'?'كاش / Cash':'بط
