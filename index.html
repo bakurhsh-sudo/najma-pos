@@ -1,4 +1,5 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>مطعم نجمة دمشق - DMASCUS STAR RESTURANT - كاشير</title>
+DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>مطعم نجمة دمشق - DMASCUS STAR RESTURANT - كاشير</title>
+<script>window.addEventListener('error',function(e){try{var d=document.createElement('pre');d.style.cssText='position:fixed;z-index:99999;left:0;right:0;bottom:0;margin:0;padding:8px;background:#b3261e;color:#fff;font:12px monospace;white-space:pre-wrap;max-height:40%;overflow:auto;direction:ltr;text-align:left';d.textContent='Error: '+e.message+' (line '+e.lineno+')';(document.body||document.documentElement).appendChild(d)}catch(x){}});</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#faf6f0;--sf:#fff;--tx:#2b1d14;--mu:#7a6a5d;--pr:#b3261e;--gd:#c9962b;--bd:#e5dccf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -536,9 +537,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)ensur
 /* سعر خاص بسطر السلة للطلب الجاري؛ لا يكتب إلى pos/menu. */
 document.head.insertAdjacentHTML('beforeend','<style>.line-price{cursor:pointer;display:inline-block;padding:3px 8px;margin:0 2px;border:1px dashed var(--mu);border-radius:8px;touch-action:manipulation;user-select:none;-webkit-user-select:none}</style>');
 const _cartPriceLines=lines;
-lines=function(){_cartPriceLines();document.querySelectorAll('#lines .ln').forEach((r,k)=>{const p=r.querySelector('span > small[style*="color:var(--mu)"]');if(p){p.classList.add('line-price');p.dataset.priceIndex=k;p.title='اضغط لتغيير سعر هذا السطر في الطلب الحالي'}})};
-function cartPriceUI(k){const l=cart[k];if(!l)return;win('lineprice','تغيير سعر الطلب',`<p>غيّر سعر هذا السطر في الطلب الحالي فقط.</p><label for="linePriceInput">السعر الجديد (ر.ق)</label><input id="linePriceInput" type="number" min="0" step="0.01" value="${l.p}" inputmode="decimal"><small style="color:var(--mu)">لن يتغير سعر الصنف المحفوظ في القائمة.</small><div class="row"><button class="p" onclick="cartPriceSave(${k})">حفظ لهذا الطلب</button><button onclick="closeW('lineprice')">إلغاء</button></div>`)}
+lines=function(){_cartPriceLines();document.querySelectorAll('#lines .ln').forEach((r,k)=>{const p=r.querySelector('span > small[style*="color:var(--mu)"]');if(p){p.classList.add('line-price');p.dataset.priceIndex=k;p.title='اضغط لتغيير سعر هذا السطر في الطلب الحالي'}const t=r.querySelector('b[style*="min-width:60px"]');if(t){t.classList.add('line-price');t.dataset.priceIndex=k;t.title='اضغط لتغيير سعر هذا السطر'}})};
+function cartPriceUI(k){const l=cart[k];if(!l)return;win('lineprice','تغيير سعر الطلب',`<p>غيّر سعر هذا السطر في الطلب الحالي فقط.</p><label for="linePriceInput">سعر الوحدة الجديد (ر.ق)</label><input id="linePriceInput" type="number" min="0" step="0.01" value="${l.p}" inputmode="decimal"><small style="color:var(--mu)">لن يتغير سعر الصنف المحفوظ في القائمة.</small><div class="row"><button class="p" onclick="cartPriceSave(${k})">حفظ لهذا الطلب</button><button onclick="closeW('lineprice')">إلغاء</button></div>`)}
 function cartPriceSave(k){const l=cart[k],input=$('#linePriceInput');if(!l||!input||input.value.trim()==='')return toast('أدخل سعراً صحيحاً');const p=Number(input.value);if(!Number.isFinite(p)||p<0)return toast('أدخل سعراً صحيحاً (صفر أو أكثر)');l.p=Math.round((p+Number.EPSILON)*100)/100;l.priceOverride=true;closeW('lineprice');lines();saveT();toast('تم تغيير السعر لهذا الطلب فقط')}
+try{
 const cartLinesEl=$('#lines');
 cartLinesEl.addEventListener('click',e=>{const p=e.target.closest('.line-price');if(!p)return;e.preventDefault();e.stopPropagation();cartPriceUI(Number(p.dataset.priceIndex))},true);
 const _cpUI=cartPriceUI;cartPriceUI=function(k){_cpUI(k);setTimeout(()=>{const i=$('#linePriceInput');if(i){i.focus();i.select()}},60)};
@@ -550,9 +552,15 @@ renderReceipt=eval('('+renderReceipt.toString()
  .replace("d.LR('فاتورة رقم: '+s.no,","d.LR('فاتورة رقم / Invoice: '+s.no,")
  .replace("d.T('الكاشير: '+s.u,","d.T('الكاشير / Cashier: '+s.u,")
  .replace("'الطاولة: '","'الطاولة / Table: '")
- .replace("[['الكمية',xR,xQ],['الصنف',xQ,xN],['السعر',xN,xL]].forEach(h=>x.fillText(h[0],(h[1]+h[2])/2,d.y+4));d.y+=lh+8;","[['الكمية','Qty',xR,xQ],['الصنف','Item',xQ,xN],['السعر','Price',xN,xL]].forEach(h=>{const cx=(h[2]+h[3])/2;x.fillText(h[0],cx,d.y+4);x.fillText(h[1],cx,d.y+4+lh)});d.y+=lh*2+8;")
- .replace("'*** غير مدفوعة ***'","'*** غير مدفوعة / UNPAID ***'")
+ .replace("[['الكمية',xR,xQ],['الصنف',xQ,xN],['السعر',x
+          .replace("'*** غير مدفوعة ***'","'*** غير مدفوعة / UNPAID ***'")
  .replace("d.LR('عدد الأصناف',","d.LR('عدد الأصناف / Items',")
  .replace("d.LR('إجمالي الكمية',","d.LR('إجمالي الكمية / Total Qty',")
  .replace("d.LR('الإجمالي',Q(s.tot)","d.LR('الإجمالي / Total',Q(s.tot)")
- .replace("d.LR('الدفع',s.m,0.85)","d.LR('الدفع / Payment',s.m==='كاش'?'كاش / Cash':'بط
+ .replace("d.LR('الدفع',s.m,0.85)","d.LR('الدفع / Payment',s.m==='كاش'?'كاش / Cash':'بطاقة / Card',0.85)")
+ .replace("d.LR('المستلم',","d.LR('المستلم / Received',")
+ .replace("d.LR('الباقي',","d.LR('الباقي / Change',")
+ +')');
+
+}catch(err){console.error('cart-price/receipt patch failed',err)}
+</script></body></html>
