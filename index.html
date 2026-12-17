@@ -578,4 +578,5 @@ renderReceipt=eval('('+renderReceipt.toString()
 .split("L3('الدفع','Payment'").join("L4('الدفع','Payment'")
 .split("L3('الحالة','Status'").join("L4('الحالة','Status'")
 +')');
+renderReceipt=eval('('+renderReceipt.toString().replace("x.fillText('الإجمالي Total (QAR)',W-8,d.y);d.nfnt(1.2,1);x.textAlign='center';x.fillText(N(s.tot),(xU+xL)/2,d.y);",()=>"x.fillText('الإجمالي Total',W-8,d.y);d.nfnt(1.2,1);const tv=N(s.tot),w1=x.measureText(tv).width;d.fnt(0.8,1);const w2=x.measureText(' QR').width,sx=(xU+xL)/2-(w1+w2)/2;x.textAlign='left';d.nfnt(1.2,1);x.fillText(tv,sx,d.y);d.fnt(0.8,1);x.fillText(' QR',sx+w1,d.y+4);")+')');
 </script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>
