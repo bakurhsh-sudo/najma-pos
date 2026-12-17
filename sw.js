@@ -1,4 +1,4 @@
-const CACHE = 'najma-pos-shell-v6';
+const CACHE = 'najma-pos-shell-v7';
 const SHELL = [
   './',
   './index.html',
@@ -35,7 +35,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const indexUrl = new URL('./index.html', self.registration.scope);
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, {cache: 'no-store'});
         if (response.ok) {
           const cache = await caches.open(CACHE);
           await cache.put(indexUrl, response.clone());
