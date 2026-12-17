@@ -594,5 +594,6 @@ renderReceipt=eval('('+renderReceipt.toString().replace("x.fillText('الإجم�
     try{return await base(s)}finally{P.fillText=orig}
   };
 })();
+recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc();let ok=false,er='';for(let t=0;t<3&&!ok;t++){try{const cref=fs.doc('counters/invoice');s.no=await fs.runTransaction(async tx=>{const d=await tx.get(cref);const c=(d.exists?parseInt(d.data().v,10)||0:0)+1;tx.set(cref,{v:c});return String(c)});ok=true}catch(e){er=e.code||e.message;if(t<2)await new Promise(r=>setTimeout(r,300))}}if(!ok){s.no=String(Date.now()).slice(-6);toast('تعذر الترقيم: '+er)}s.uid=auth.currentUser.uid;await ref.set({v:{date:key,sale:JSON.parse(JSON.stringify(s))}});s._id=ref.id;today.s.push(s);todayKey=key};  
 document.querySelector('header small').textContent+=' · v8';
 </script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>
