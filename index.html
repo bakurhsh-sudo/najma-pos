@@ -267,7 +267,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.nc{display:inline-flex;mar
 const _ld=loadDay;loadDay=async function(){await _ld();try{NT=await G('pos/notes',[])}catch(e){}};
 const _ra=refreshAll;refreshAll=async function(){try{NT=await G('pos/notes',[])}catch(e){}await _ra()};
 add=function(id){const i=M.find(x=>x.id===id),l=cart.find(x=>x.id===id&&!x.note&&x.p0==null);l?l.q++:cart.push({id,n:i.n,e:eOf(i),p:i.p,q:1});lines();saveT()};
-function lines(){$('#lines').innerHTML=cart.map((l,k)=>`<div class="ln"><button class="mn" onclick="q(${k},-1)">−</button><span onclick="noteUI(${k})" style="cursor:pointer">${esc(dn(l))} <small style="color:var(--mu)">${Q(l.p)}${l.p0!=null?' *':''}</small> 📝${l.note?`<br><small class="nt">${esc(l.note)}</small>`:''}</span><b class="q">${l.q}</b><b style="min-width:60px;text-align:left">${Q(l.p*l.q)}</b><button class="pl" onclick="q(${k},1)">+</button></div>`).join('')||'<p style="color:var(--mu);text-align:center">اضغط على صنف لإضافته</p>';
+function lines(){$('#lines').innerHTML=cart.map((l,k)=>`<div class="ln"><button class="mn" onclick="q(${k},-1)">−</button><span onclick="noteUI(${k})" style="cursor:pointer">${esc(dn(l))} <small data-price-edit style="color:var(--mu)">${Q(l.p)}${l.p0!=null?' *':''}</small> 📝${l.note?`<br><small class="nt">${esc(l.note)}</small>`:''}</span><b class="q">${l.q}</b><b data-price-edit style="min-width:60px;text-align:left">${Q(l.p*l.q)}</b><button class="pl" onclick="q(${k},1)">+</button></div>`).join('')||'<p style="color:var(--mu);text-align:center">اضغط على صنف لإضافته</p>';
 $('#tot').textContent=Q(total());$('#cnt').textContent=cart.length+' ('+cart.reduce((a,l)=>a+l.q,0)+')';$('#rcv').textContent=Q(got);$('#chg').textContent=Q(Math.max(0,got-total()))}
 function noteUI(k){nk=k;const l=cart[k];if(!l)return;win('note','ملاحظات: '+dn(l),`<div id="nq"></div><input id="nti" placeholder="اكتب ملاحظة جديدة (تُحفظ تلقائياً)" value="${esc(l.note||'')}" oninput="noteQ()"><div class="row"><button class="p" onclick="noteSave()">تم</button><button onclick="$('#nti').value='';noteQ()">مسح</button><button onclick="closeW('note')">إغلاق</button></div>`);noteQ()}
 function noteParts(){return ($('#nti').value||'').split('،').map(s=>s.trim()).filter(Boolean)}
@@ -545,11 +545,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)ensur
     if(!isFinite(n)||n<0)return toast('سعر غير صحيح');
     if(l.p0==null)l.p0=l.p;l.p=n;if(l.p0===l.p)delete l.p0;
     lines();try{if(curT)saveT()}catch(e){}toast('تم تغيير السعر')}
-  box.addEventListener('pointerdown',e=>{const sm=e.target.closest('.ln small:not(.nt)');if(!sm)return;
-    const k=Array.prototype.indexOf.call(box.querySelectorAll('.ln'),sm.closest('.ln'));if(k<0)return;
+  document.head.insertAdjacentHTML('beforeend','<style>#lines [data-price-edit]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}</style>');
+  box.addEventListener('pointerdown',e=>{const price=e.target.closest('.ln [data-price-edit]');if(!price)return;
+    e.preventDefault();const k=Array.prototype.indexOf.call(box.querySelectorAll('.ln'),price.closest('.ln'));if(k<0)return;
     stop();pt=setTimeout(()=>{pt=0;editPrice(k)},600)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>box.addEventListener(ev,stop));
-  box.addEventListener('contextmenu',e=>{if(e.target.closest('.ln small:not(.nt)'))e.preventDefault()});
-  box.addEventListener('click',e=>{if(Date.now()-lastLong<900){e.stopPropagation();e.preventDefault()}},true);
+  ['pointerup','pointercancel'].forEach(ev=>box.addEventListener(ev,stop));
+  box.addEventListener('contextmenu',e=>{if(e.target.closest('.ln [data-price-edit]'))e.preventDefault()});
+  box.addEventListener('click',e=>{if(e.target.closest('.ln [data-price-edit]')){e.stopPropagation();e.preventDefault();return}
+    if(Date.now()-lastLong<900){e.stopPropagation();e.preventDefault()}},true);
 })();
 </script></body></html>
