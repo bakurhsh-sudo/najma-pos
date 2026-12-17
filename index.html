@@ -594,6 +594,6 @@ renderReceipt=eval('('+renderReceipt.toString().replace("x.fillText('الإجم�
     try{return await base(s)}finally{P.fillText=orig}
   };
 })();
-recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc();s.no=ref.id.slice(-6).toUpperCase();s.uid=auth.currentUser.uid;await ref.set({v:{date:key,sale:JSON.parse(JSON.stringify(s))}});s._id=ref.id;today.s.push(s);todayKey=key};
+recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc(),cref=fs.doc('counters/invoice');s.no=await fs.runTransaction(async tx=>{const d=await tx.get(cref),n=(d.exists?Number(d.data().v):0)+1;if(!Number.isSafeInteger(n)||n<1)throw new Error('عداد الفواتير غير صالح');tx.set(cref,{v:n});return String(n)});s.uid=auth.currentUser.uid;await ref.set({v:{date:key,sale:JSON.parse(JSON.stringify(s))}});s._id=ref.id;today.s.push(s);todayKey=key};
 document.querySelector('header small').textContent+=' · v9';
 </script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>

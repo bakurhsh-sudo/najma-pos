@@ -65,6 +65,23 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    match /counters/invoice {
+      allow read: if isAdmin() || isCashier();
+      allow create: if isAdmin() || (
+        isCashier()
+        && request.resource.data.keys().hasOnly(['v'])
+        && request.resource.data.v == 1
+      );
+      allow update: if isAdmin() || (
+        isCashier()
+        && request.resource.data.keys().hasOnly(['v'])
+        && request.resource.data.v is number
+        && resource.data.v is number
+        && request.resource.data.v == resource.data.v + 1
+      );
+      allow delete: if isAdmin();
+    }
+
     match /pos/menu {
       allow read, write: if signedIn();
     }
