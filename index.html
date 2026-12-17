@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>مطعم نجمة دمشق - كاشير</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./vendor/firebase/firebase-app-compat.js"></script><script src="./vendor/firebase/firebase-auth-compat.js"></script><script src="./vendor/firebase/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#faf6f0;--sf:#fff;--tx:#2b1d14;--mu:#7a6a5d;--pr:#b3261e;--gd:#c9962b;--bd:#e5dccf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1511;--sf:#2a201a;--tx:#f3e9de;--mu:#b5a597;--bd:#4a3b31;color-scheme:dark}}
@@ -66,7 +66,7 @@ auth.onAuthStateChanged(async u=>{if(!u){cur=null;cart=[];loginUI();return}
 try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
 cur={u:u.email.split('@')[0],role:ADMINS.includes(u.email.toLowerCase())?'admin':'cashier'};await loadDay();$('#login').style.display='none';draw()}
 catch(x){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات'}})}
-function loginUI(){const L=$('#login');L.style.display='flex';L.innerHTML=`<div class="bx">${STAR}<h3 style="margin:0">مطعم نجمة دمشق</h3><input id="lu" type="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password"><div class="err" id="le"></div><button class="p" onclick="doLogin()">دخول</button><button class="lnk" onclick="doForgot()">نسيت كلمة السر</button></div>`}
+function loginUI(){const L=$('#login');L.style.display='flex';L.innerHTML=`<div class="bx">${STAR}<h3 style="margin:0">مطعم نجمة دمشق</h3><input id="lu" type="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password"><div class="err" id="le"></div><button class="p" onclick="doLogin()">دخول</button><button class="lnk" onclick="doForgot()">نسيت كلمة السر</button><button class="lnk" onclick="location.reload()">إعادة المحاولة</button></div>`}
 async function doLogin(){const e=$('#lu').value.trim(),p=$('#lp').value;$('#le').textContent='...';try{await auth.signInWithEmailAndPassword(e,p)}catch(x){$('#le').textContent='بيانات غير صحيحة'}}
 async function doForgot(){const e=$('#lu').value.trim();if(!e)return $('#le').textContent='أدخل بريدك أولاً';try{await auth.sendPasswordResetEmail(e);$('#le').textContent='تم إرسال رابط إعادة التعيين إلى بريدك'}catch(x){$('#le').textContent='تعذر الإرسال'}}
 function logout(){auth.signOut()}
@@ -171,7 +171,8 @@ document.querySelector('header .sp').insertAdjacentHTML('afterend','<button oncl
 document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row"><button class="g" onclick="sendKitchen()">🍳 إرسال للمطبخ</button><button onclick="tablesUI()">🪑 الطاولات</button></div>');
 document.querySelector('#inv button[onclick^="cart=[]"]').setAttribute('onclick','clearCart()');
 TR.push(['الطاولات','Tables'],['إرسال للمطبخ','Send to kitchen'],['صالة المطعم','Restaurant hall'],['صالة العائلات','Family hall'],['فارغة','Free'],['طاولة','Table'],['بيع مباشر بدون طاولة','Counter sale']);TR.sort((a,b)=>b[0].length-a[0].length);
-async function init(){firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+async function init(){if(typeof firebase==='undefined'||!firebase.initializeApp){cur=null;cart=[];loginUI();$('#le').textContent='تعذر تحميل خدمة الدخول السحابية';return}
+try{firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}}catch(e){loginUI();$('#le').textContent='تعذر تشغيل خدمة الدخول السحابية';return}
 auth.onAuthStateChanged(async u=>{if(unsub){unsub();unsub=null}if(!u){cur=null;cart=[];curT=null;loginUI();return}
 try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
 const em=u.email.toLowerCase(),lp=em.split('@')[0];cur={u:lp,role:ADMINS.includes(em)?'admin':(/^waiter/.test(lp)?'waiter':'cashier')};
