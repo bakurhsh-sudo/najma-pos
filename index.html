@@ -61,21 +61,16 @@ async function G(path,def){const s=await fs.doc(path).get();return s.exists?s.da
 async function S(path,v){try{await fs.doc(path).set({v:JSON.parse(JSON.stringify(v))})}catch(e){toast('تعذر الحفظ السحابي')}}
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
 const STAR='<svg viewBox="0 0 100 100" style="width:70px;margin:auto"><path d="M50 8l12 26 28 3.5-20.7 19.5 5.4 27.8L50 71.5 25.3 84.8l5.4-27.8L10 37.5 38 34z" fill="#c9962b"/></svg>';
-async function init(){firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
-auth.onAuthStateChanged(async u=>{if(!u){cur=null;cart=[];loginUI();return}
-try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
-cur={u:u.email.split('@')[0],role:ADMINS.includes(u.email.toLowerCase())?'admin':'cashier'};await loadDay();$('#login').style.display='none';draw()}
-catch(x){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات'}})}
 function loginUI(){const L=$('#login');L.style.display='flex';L.innerHTML=`<div class="bx">${STAR}<h3 style="margin:0">مطعم نجمة دمشق</h3><input id="lu" type="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="lp" type="password" placeholder="كلمة المرور" autocomplete="current-password"><div class="err" id="le"></div><button class="p" onclick="doLogin()">دخول</button><button class="lnk" onclick="doForgot()">نسيت كلمة السر</button><button class="lnk" onclick="location.reload()">إعادة المحاولة</button></div>`}
 async function doLogin(){const e=$('#lu').value.trim(),p=$('#lp').value;$('#le').textContent='...';try{await auth.signInWithEmailAndPassword(e,p)}catch(x){$('#le').textContent='بيانات غير صحيحة'}}
 async function doForgot(){const e=$('#lu').value.trim();if(!e)return $('#le').textContent='أدخل بريدك أولاً';try{await auth.sendPasswordResetEmail(e);$('#le').textContent='تم إرسال رابط إعادة التعيين إلى بريدك'}catch(x){$('#le').textContent='تعذر الإرسال'}}
 function logout(){auth.signOut()}
 
-async function dayOf(d){const r=await G('days/'+d,{s:[],e:[]});r.s=r.s||[];r.e=r.e||[];r.p=r.p||[];r.w=r.w||[];return r}
+async function dayOf(d){if(!cur||cur.role!=='admin')throw new Error('صلاحية المدير مطلوبة');const r=await G('days/'+d,{s:[],e:[],p:[],w:[]});r.s=r.s||[];r.e=r.e||[];r.p=r.p||[];r.w=r.w||[];const ss=await fs.collection('sales').where('v.date','==',d).get();r.s=r.s.concat(ss.docs.map(doc=>({...doc.data().v.sale,_id:doc.id}))).sort((a,b)=>a.t-b.t);return r}
 let todayKey=dstr(),today={s:[],e:[]};
-async function loadDay(){const k=dstr();today=await dayOf(k);todayKey=k;WK=await G('pos/workers',[])}
+async function loadDay(){const k=dstr();today=cur.role==='admin'?await dayOf(k):{s:[],e:[],p:[],w:[]};todayKey=k;WK=cur.role==='admin'?await G('pos/workers',[]):[]}
   let WK=[];
-const saveToday=()=>S('days/'+dstr(),today);
+const saveToday=()=>cur&&cur.role==='admin'?S('days/'+dstr(),{...today,s:today.s.filter(s=>!s._id)}):Promise.resolve();
 function draw(){const cs=['الكل',...new Set(M.map(i=>i.c))];$('#cats').innerHTML=`<button class="g" onclick="newItem()">＋ إضافة صنف</button><button class="${editOn?'p':''}" onclick="editOn=!editOn;draw()">✎ تعديل الأصناف${editOn?' (مفعّل)':''}</button>`+cs.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.c){cat=b.dataset.c;draw()}};
 $('#grid').innerHTML=M.filter(i=>cat==='الكل'||i.c===cat).map(i=>`<button class="it" data-i="${i.id}">${esc(dn(i))}<small>${Q(i.p)}</small></button>`).join('');
@@ -94,13 +89,11 @@ async function saveItem(id){const i=M.find(x=>x.id===id);i.n=$('#en').value.trim
 async function delItem(id){if(!confirm('حذف الصنف؟'))return;M=M.filter(x=>x.id!==id);await S('pos/menu',M);closeW('edit');draw()}
 function win(id,title,html){closeW(id);const w=document.createElement('div');w.className='win';w.id='w-'+id;w.innerHTML=`<div class="wh"><span>${title}</span><button onclick="minW('${id}')">–</button><button onclick="closeW('${id}')">×</button></div><div class="wb">${html}</div>`;document.body.appendChild(w);return w}
 const closeW=id=>$('#w-'+id)?.remove(),minW=id=>$('#w-'+id).classList.toggle('min');
-async function pay(meth){if(!cart.length)return toast('الفاتورة فارغة');const t=total();if(meth==='كاش'&&got&&got<t)return toast('المبلغ المستلم أقل من الإجمالي');
-const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot:t,rc:meth==='كاش'&&got?got:t,items:cart.map(l=>({n:l.n,e:l.e||'',p:l.p,q:l.q}))};try{today.s.push(s)}catch(e){today.s=[...today.s,s]}try{printR(s)}catch(e){toast('تعذرت الطباعة')}cart=[];got=0;draw();toast('تم البيع');try{await saveToday()}catch(e){toast('تعذر الحفظ')}}
 function printR(s){printTxt(receipt2(s),receiptHTML(s))}
 function printTxt(txt,html){if(/Android/i.test(navigator.userAgent)){const b=btoa(String.fromCharCode(...new TextEncoder().encode(txt)));location.href='rawbt:base64,'+b;return}
 const w=window.open('','_blank');if(w){w.document.write(html||('<pre dir="rtl" style="font:14px monospace;width:72mm">'+esc(txt)+'</pre>'));w.document.close();w.print()}else toast('تعذرت الطباعة')}
 const sum=d=>({n:d.s.length,p:(d.p||[]).reduce((a,x)=>a+x.a,0),dr:(d.w||[]).filter(x=>x.k==='dr').reduce((a,x)=>a+x.a,0),t:d.s.reduce((a,s)=>a+s.tot,0),c:d.s.filter(s=>s.m==='كاش').reduce((a,s)=>a+s.tot,0),k:d.s.filter(s=>s.m!=='كاش').reduce((a,s)=>a+s.tot,0),e:d.e.reduce((a,x)=>a+x.a,0)});
-async function W(k){if(k==='sales'){const r=today.s.slice().reverse();win('sales','المبيعات - '+DAYS[new Date().getDay()]+' '+dstr(),`<table><tr><th>#</th><th>الوقت</th><th>الدفع</th><th>الإجمالي</th><th></th></tr>${r.map(s=>`<tr><td>${s.no}</td><td>${new Date(s.t).toLocaleTimeString('ar-QA',{hour:'2-digit',minute:'2-digit'})}</td><td>${s.m}</td><td>${Q(s.tot)}</td><td><button onclick='printR(today.s[${s.no-1}])'>طباعة</button></td></tr>`).join('')||'<tr><td>لا مبيعات</td></tr>'}</table>`)}
+async function W(k){if(k==='sales'){const r=today.s.map((s,i)=>({s,i})).reverse();win('sales','المبيعات - '+DAYS[new Date().getDay()]+' '+dstr(),`<table><tr><th>#</th><th>الوقت</th><th>الدفع</th><th>الإجمالي</th><th></th></tr>${r.map(({s,i})=>`<tr><td>${s.no}</td><td>${new Date(s.t).toLocaleTimeString('ar-QA',{hour:'2-digit',minute:'2-digit'})}</td><td>${s.m}</td><td>${Q(s.tot)}</td><td><button onclick='printR(today.s[${i}])'>طباعة</button></td></tr>`).join('')||'<tr><td>لا مبيعات</td></tr>'}</table>`)}
 if(k==='rep'){const w=win('rep','التقارير اليومية',`<input type="date" id="rd" value="${dstr()}" onchange="repDay()"><div id="rb"></div>`);repDay()}
 if(k==='exp'){expUI()}if(k==='pur')purUI();if(k==='wk')wkUI();
 if(k==='mgr'){if(cur.role!=='admin')return toast('للمدير فقط');win('mgr','المدير',`<b>إضافة صنف</b><div class="row"><input id="ac" placeholder="القسم" list="dl"><input id="an" placeholder="الاسم"><input id="ap" type="number" placeholder="السعر"><button class="p" onclick="addItem()">إضافة</button></div><datalist id="dl">${[...new Set(M.map(i=>i.c))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist><hr><p style="font-size:13px">المستخدمون وكلمات المرور تُدار من Firebase ← Authentication ← Users.</p><p style="font-size:12px;color:var(--mu)">لتعديل صنف: اضغط عليه ضغطة مطولة في شاشة البيع.</p>`)}}
@@ -166,17 +159,17 @@ async function S(path,v){try{await fs.doc(path).set({v:JSON.parse(JSON.stringify
 const HALLS=[['صالة المطعم',9,'r'],['صالة العائلات',8,'f']];
 const TBL=[];HALLS.forEach(h=>{for(let i=1;i<=h[1];i++)TBL.push({id:h[2]+i,hall:h[0],no:i})});
 let TB={},curT=null,unsub=null,stT;
-document.head.insertAdjacentHTML('beforeend','<style>.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:8px 0 14px}.tb{padding:12px 4px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px}.tb small{font-size:11px;color:var(--mu)}.tb.bz{background:#fde8e6;border-color:var(--pr);color:#7a1610}.tb.bz small{color:#7a1610}.wt header button[onclick^="W("],.wt #inv button[onclick^="pay("],.wt #inv button[onclick="printLast()"],.wt #inv button[onclick="invUI()"],.wt #cash{display:none}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:8px 0 14px}.tb{padding:12px 4px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px}.tb small{font-size:11px;color:var(--mu)}.tb.bz{background:#fde8e6;border-color:var(--pr);color:#7a1610}.tb.bz small{color:#7a1610}.wt header button[onclick^="W("],.wt #inv button[onclick^="pay("],.wt #inv button[onclick="printLast()"],.wt #inv button[onclick="invUI()"],.wt #cash,.cashier header button[onclick^="W("],.cashier header button[onclick="shUI()"],.cashier #inv button[onclick="invUI()"]{display:none}</style>');
 document.querySelector('header .sp').insertAdjacentHTML('afterend','<button onclick="tablesUI()">🪑 الطاولات</button>');
 document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row"><button class="g" onclick="sendKitchen()">🍳 إرسال للمطبخ</button><button onclick="tablesUI()">🪑 الطاولات</button></div>');
 document.querySelector('#inv button[onclick^="cart=[]"]').setAttribute('onclick','clearCart()');
 TR.push(['الطاولات','Tables'],['إرسال للمطبخ','Send to kitchen'],['صالة المطعم','Restaurant hall'],['صالة العائلات','Family hall'],['فارغة','Free'],['طاولة','Table'],['بيع مباشر بدون طاولة','Counter sale']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function init(){if(typeof firebase==='undefined'||!firebase.initializeApp){cur=null;cart=[];loginUI();$('#le').textContent='تعذر تحميل خدمة الدخول السحابية';return}
-try{firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}}catch(e){loginUI();$('#le').textContent='تعذر تشغيل خدمة الدخول السحابية';return}
-auth.onAuthStateChanged(async u=>{if(unsub){unsub();unsub=null}if(!u){cur=null;cart=[];curT=null;loginUI();return}
+try{firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();await fs.clearPersistence()}catch(e){loginUI();$('#le').textContent='تعذر مسح بيانات التخزين المؤقت. أغلق نوافذ التطبيق الأخرى ثم أعد المحاولة';return}
+auth.onAuthStateChanged(async u=>{if(unsub){unsub();unsub=null}if(!u){if(cur){cur=null;location.reload();return}cur=null;cart=[];curT=null;loginUI();return}
 try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
 const em=u.email.toLowerCase(),lp=em.split('@')[0];cur={u:lp,role:ADMINS.includes(em)?'admin':(/^waiter/.test(lp)?'waiter':'cashier')};
-document.body.classList.toggle('wt',cur.role==='waiter');await loadDay();$('#login').style.display='none';
+document.body.classList.toggle('wt',cur.role==='waiter');document.body.classList.toggle('cashier',cur.role==='cashier');await loadDay();$('#login').style.display='none';
 unsub=fs.collection('tables').onSnapshot(sn=>{TB={};sn.forEach(d=>{const v=d.data().v;if(v&&v.items&&v.items.length)TB[d.id]=v});refreshTables()},()=>{});draw()}
 catch(x){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات'}})}
 function tablesUI(){win('tbl','الطاولات','<div id="tbb"></div>');refreshTables()}
@@ -195,12 +188,11 @@ function kitchenHTML(t,nw){return `<html dir='rtl'><head><meta charset='utf-8'><
 function sendKitchen(){if(!curT)return toast('اختر طاولة أولاً');const nw=cart.filter(l=>l.q>(l.sent||0));if(!nw.length)return toast('لا توجد أصناف جديدة للإرسال');const t=TBL.find(x=>x.id===curT);
 try{printTxt(kitchenTxt(t,nw),kitchenHTML(t,nw))}catch(e){toast('تعذرت الطباعة')}cart.forEach(l=>l.sent=l.q);lines();saveT();toast('أُرسل للمطبخ')}
 function printR(s){let a=receipt2(s),h=receiptHTML(s);if(s.tb){const L=a.split('\n');L.splice(4,0,'طاولة Table: '+s.tb+(s.w?'  النادل: '+s.w:''));a=L.join('\n');h=h.replace('Tel: 44355226</div>','Tel: 44355226<br><b>طاولة Table: '+esc(s.tb)+(s.w?' | النادل: '+esc(s.w):'')+'</b></div>')}printTxt(a,h)}
-async function recordSale(s){const key=dstr(),ref=fs.doc('days/'+key);const r=await fs.runTransaction(async tx=>{const d=await tx.get(ref),v=d.exists?d.data().v:{s:[],e:[]};v.s=v.s||[];s.no=v.s.length+1;v.s.push(s);tx.set(ref,{v:JSON.parse(JSON.stringify(v))});return v});today=Object.assign({s:[],e:[],p:[],w:[]},r);todayKey=key}
+async function recordSale(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc();s.no=ref.id.slice(-6).toUpperCase();s.uid=auth.currentUser.uid;await ref.set({v:{date:key,sale:JSON.parse(JSON.stringify(s))}});s._id=ref.id;today.s.push(s);todayKey=key}
 async function pay(meth){if(!cart.length)return toast('الفاتورة فارغة');const t=total();if(meth==='كاش'&&got&&got<t)return toast('المبلغ المستلم أقل من الإجمالي');
 const tb=curT?TBL.find(x=>x.id===curT):null,o=curT?TB[curT]:null;
 const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot:t,rc:meth==='كاش'&&got?got:t,items:cart.map(l=>({n:l.n,e:l.e||'',p:l.p,q:l.q,...(l.p0!=null&&l.p0!==l.p?{p0:l.p0}:{})})),tb:tb?tb.hall+' '+tb.no:'',w:o?o.waiter:''};
-let ok=false;if(navigator.onLine){try{await recordSale(s);ok=true}catch(e){}}
-if(!ok){try{today.s.push(s)}catch(e){today.s=[...today.s,s]}saveToday()}
+try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
 try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 if(curT){const id=curT;curT=null;putT(id,[])}cart=[];got=0;draw();toast('تم البيع')}
 const _iu=invUI;invUI=async function(){try{await ensureCurrentDay()}catch(e){}_iu()};
@@ -254,7 +246,7 @@ document.body.insertAdjacentHTML('beforeend','<div id="ptr"></div>');
 TR.push(['اسحب للتحديث','Pull to refresh'],['اترك للتحديث','Release to refresh'],['جارٍ التحديث','Refreshing']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function refreshAll(){if(!cur)return;const p=$('#ptr');p.className='on';p.textContent='جارٍ التحديث...';
 try{const m=await G('pos/menu',null);if(m)M=m.map(i=>i.e!==undefined?i:{...i,e:''});
-const k=dstr();today=await dayOf(k);todayKey=k;WK=await G('pos/workers',[]);
+const k=dstr();if(cur.role==='admin'){today=await dayOf(k);WK=await G('pos/workers',[])}else{if(todayKey!==k)today={s:[],e:[],p:[],w:[]};WK=[]}todayKey=k;
 if(curT){await new Promise(r=>setTimeout(r,900));const o=TB[curT];if(o)cart=JSON.parse(JSON.stringify(o.items))}
 cart.forEach(l=>{const i=M.find(x=>x.id===l.id);if(i){l.n=i.n;l.e=eOf(i);l.p=i.p}});
 draw();refreshTables();toast('تم التحديث')}catch(e){toast('تعذر التحديث، تحقق من الاتصال')}p.className=''}
@@ -310,9 +302,9 @@ function edTot(){return ed.items.reduce((a,l)=>a+l.p*l.q,0)}
 function edUI(){win('ied','تعديل الفاتورة '+ed.no,`<div>${ed.items.map((l,k)=>`<div class="ln"><button class="mn" onclick="edQ(${k},-1)">−</button><span>${esc(l.n)} <small style="color:var(--mu)">${Q(l.p)}</small></span><b class="q">${l.q}</b><b style="min-width:60px;text-align:left">${Q(l.p*l.q)}</b><button class="pl" onclick="edQ(${k},1)">+</button></div>`).join('')}</div><div class="tot"><span>الإجمالي</span><span>${Q(edTot())}</span></div><b>إضافة صنف</b><div class="row"><select id="edi" style="flex:2">${M.map(i=>`<option value="${i.id}">${esc(i.n)} - ${Q(i.p)}</option>`).join('')}</select><button onclick="edAdd()">+ إضافة</button></div><b>طريقة الدفع</b><select id="edm"><option>كاش</option><option>بطاقة</option></select><div class="row"><button class="p" onclick="edSave()">حفظ التعديل</button><button onclick="edVoid()">إلغاء الفاتورة</button><button onclick="closeW('ied')">إغلاق</button></div>`);$('#edm').value=ed.m==='بطاقة'?'بطاقة':'كاش'}
 function edQ(k,d){ed.items[k].q+=d;if(ed.items[k].q<1)ed.items.splice(k,1);edUI()}
 function edAdd(){const i=M.find(x=>x.id===$('#edi').value),l=ed.items.find(x=>x.n===i.n&&!x.note&&x.p===i.p);l?l.q++:ed.items.push({n:i.n,e:eOf(i),p:i.p,q:1,note:''});edUI()}
-async function upSale(old,nw){if(!navigator.onLine)return toast('التعديل يحتاج اتصالاً بالإنترنت');const ref=fs.doc('days/'+edD);
-try{const r=await fs.runTransaction(async tx=>{const d=await tx.get(ref);if(!d.exists)throw 1;const v=d.data().v,k=(v.s||[]).findIndex(s=>s.t===old.t&&s.no===old.no);if(k<0)throw 2;v.s[k]=JSON.parse(JSON.stringify(nw));tx.set(ref,{v:JSON.parse(JSON.stringify(v))});return v});
-if(edD===dstr())today=Object.assign({s:[],e:[],p:[],w:[]},r);closeW('ied');await invDay();toast('تم التعديل');return true}catch(e){toast('تعذر التعديل، حاول مرة أخرى');return false}}
+async function upSale(old,nw){if(!navigator.onLine)return toast('التعديل يحتاج اتصالاً بالإنترنت');if(old._id){const sale={...nw};delete sale._id;try{await fs.doc('sales/'+old._id).set({v:{date:edD,sale:JSON.parse(JSON.stringify(sale))}});if(edD===dstr())today.s=today.s.map(s=>s._id===old._id?{...sale,_id:old._id}:s);closeW('ied');await invDay();toast('تم التعديل');return true}catch(e){toast('تعذر التعديل، حاول مرة أخرى');return false}}const ref=fs.doc('days/'+edD);
+try{await fs.runTransaction(async tx=>{const d=await tx.get(ref);if(!d.exists)throw 1;const v=d.data().v,k=(v.s||[]).findIndex(s=>s.t===old.t&&s.no===old.no);if(k<0)throw 2;v.s[k]=JSON.parse(JSON.stringify(nw));tx.set(ref,{v:JSON.parse(JSON.stringify(v))})});
+if(edD===dstr())today=await dayOf(edD);closeW('ied');await invDay();toast('تم التعديل');return true}catch(e){toast('تعذر التعديل، حاول مرة أخرى');return false}}
 async function edSave(){if(!ed.items.length)return toast('الفاتورة فارغة، استخدم إلغاء الفاتورة');const old=invList.find(s=>s.t===ed.t&&s.no===ed.no),nt=edTot();ed.m=$('#edm').value;ed.tot=nt;ed.rc=ed.m==='كاش'?Math.max(old.rc||0,nt):nt;
 ed.log=(old.log||[]).concat([{by:cur.u,t:Date.now(),from:old.tot,to:nt,m:old.m}]);const cp=JSON.parse(JSON.stringify(ed));
 if(await upSale(old,cp)&&confirm('طباعة الفاتورة المعدلة؟'))printR(cp)}
@@ -362,8 +354,7 @@ const spItems=()=>cart.map((l,k)=>({n:l.n,e:l.e||'',p:l.p,q:sp[k]||0,note:l.note
 function spPrint(){const it=spItems();if(!it.length)return toast('اختر أصنافاً أولاً');const t=TBL.find(x=>x.id===curT);printR({no:'—',t:Date.now(),u:cur.u,m:'غير مدفوعة',tot:spTot(),rc:0,items:it,tb:t.hall+' '+t.no,w:(TB[curT]||{}).waiter||'',unpaid:true})}
 async function spPay(meth){const it=spItems();if(!it.length)return toast('اختر أصنافاً أولاً');const t=TBL.find(x=>x.id===curT),o=TB[curT],tot=spTot();
 const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot,rc:tot,items:it,tb:t.hall+' '+t.no+' (جزء)',w:o?o.waiter:''};
-let ok=false;if(navigator.onLine){try{await recordSale(s);ok=true}catch(e){}}
-if(!ok){try{today.s.push(s)}catch(e){today.s=[...today.s,s]}saveToday()}
+try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
 try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 cart.forEach((l,k)=>{l.q-=sp[k]||0;l.sent=Math.min(l.sent||0,l.q)});cart=cart.filter(l=>l.q>0);
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('spl');draw();toast('تم دفع الحساب كاملاً وأُغلقت الطاولة')}
@@ -411,8 +402,7 @@ function gSale(g,m,unpaid){const t=TBL.find(x=>x.id===curT),o=TB[curT],it=cart.f
 return{no:unpaid?'—':today.s.length+1,t:Date.now(),u:cur.u,m,tot,rc:unpaid?0:tot,items:it,tb:t.hall+' '+t.no,w:o?o.waiter:'',sub:g,cu:t.ph?t.no:'',ty:t.ph?(t.ty||''):'',unpaid:!!unpaid}}
 function gPrint(g){const s=gSale(g,'غير مدفوعة',true);if(!s.items.length)return toast('الفاتورة '+g+' فارغة');printR(s)}
 async function gPay(g,meth){const s=gSale(g,meth,false);if(!s.items.length)return toast('الفاتورة '+g+' فارغة');const np=$('#subnp')&&$('#subnp').checked;
-let ok=false;if(navigator.onLine){try{await recordSale(s);ok=true}catch(e){}}
-if(!ok){try{today.s.push(s)}catch(e){today.s=[...today.s,s]}saveToday()}
+try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
 if(!np){try{printR(s)}catch(e){toast('تعذرت الطباعة')}}
 cart=cart.filter(l=>grp(l)!==g);gx=gx.filter(x=>x!==g);
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('sub');draw();toast('أُغلقت الفاتورة '+g+' وأُغلقت الطاولة')}
@@ -517,9 +507,10 @@ function shRQ(k){const n=new Date();let f=dstr(new Date(n.getFullYear(),n.getMon
 async function shRun(){const f=$('#rf').value.split('-').map(Number),t=$('#rt').value.split('-').map(Number);if(f.length<3||t.length<3)return;const a=new Date(f[0],f[1]-1,f[2]).getTime(),b=new Date(t[0],t[1]-1,t[2],23,59,59,999).getTime();if(b<a)return toast('اختر فترة صحيحة');
 $('#rb').innerHTML='<p>جارٍ الحساب...</p>';try{shR=await shCalc(a,b,31);$('#rb').innerHTML=shHtml(shR)+'<div class="row"><button onclick="shPrintRep(shR)">🖨 طباعة</button></div>'}catch(e){$('#rb').innerHTML='<p>تعذر الحساب</p>'}}
 
-async function ensureCurrentDay(){const k=dstr();if(todayKey!==k){today=await dayOf(k);todayKey=k;if(cur)draw()}return today}
-const _dateW=W;W=async function(k){if(['sales','exp','pur','wk'].includes(k))await ensureCurrentDay();return _dateW(k)};
-const _dateInvDay=invDay;invDay=async function(){if($('#idt')&&$('#idt').value===dstr())await ensureCurrentDay();return _dateInvDay()};
+async function ensureCurrentDay(){const k=dstr();if(todayKey!==k){today=cur&&cur.role==='admin'?await dayOf(k):{s:[],e:[],p:[],w:[]};if(!cur||cur.role!=='admin')WK=[];todayKey=k;if(cur)draw()}return today}
+const _dateW=W;W=async function(k){if(!cur||cur.role!=='admin')return toast('هذه الصفحة للمدير فقط');await ensureCurrentDay();return _dateW(k)};
+const _dateInvUI=invUI;invUI=async function(){if(!cur||cur.role!=='admin')return toast('هذه الصفحة للمدير فقط');await ensureCurrentDay();return _dateInvUI()};
+const _dateInvDay=invDay;invDay=async function(){if(!cur||cur.role!=='admin')return toast('هذه الصفحة للمدير فقط');if($('#idt')&&$('#idt').value===dstr())await ensureCurrentDay();return _dateInvDay()};
 const _datePay=pay;pay=async function(m){await ensureCurrentDay();return _datePay(m)};
 const _dateAddExp=addExp;addExp=async function(){await ensureCurrentDay();return _dateAddExp()};
 const _dateAddPur=addPur;addPur=async function(){await ensureCurrentDay();return _dateAddPur()};
