@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>مطعم نجمة دمشق - كاشير</title>
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#b3261e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="./icons/icon-192.png"><title>مطعم نجمة دمشق - كاشير</title>
 <script src="./vendor/firebase/firebase-app-compat.js"></script><script src="./vendor/firebase/firebase-auth-compat.js"></script><script src="./vendor/firebase/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#faf6f0;--sf:#fff;--tx:#2b1d14;--mu:#7a6a5d;--pr:#b3261e;--gd:#c9962b;--bd:#e5dccf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -558,4 +558,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)ensur
   box.addEventListener('click',e=>{if(e.target.closest('.ln [data-price-edit]')){e.stopPropagation();e.preventDefault();return}
     if(Date.now()-lastLong<900){e.stopPropagation();e.preventDefault()}},true);
 })();
-</script></body></html>
+</script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>
