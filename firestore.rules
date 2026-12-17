@@ -20,7 +20,7 @@ service cloud.firestore {
 
     match /sales/{saleId} {
       allow read, update, delete: if isAdmin();
-      allow create: if isCashier()
+      allow create: if (isAdmin() || isCashier())
         && request.resource.data.keys().hasOnly(['v'])
         && request.resource.data.v.keys().hasOnly(['date', 'sale'])
         && request.resource.data.v.date is string
