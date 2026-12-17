@@ -571,4 +571,11 @@ if(await upSale(old,cp)&&confirm('طباعة الفاتورة المعدلة؟')
 const _eu=edUI;edUI=function(){_eu();if(cur.role!=='admin'){const b=document.querySelector('#w-ied button[onclick="edVoid()"]');if(b)b.remove()}};
 const _ev=edVoid;edVoid=function(){if(cur.role!=='admin')return toast('إلغاء الفاتورة للمدير فقط');return _ev()};
 recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc();try{const cref=fs.doc('counters/invoice');s.no=await fs.runTransaction(async tx=>{const d=await tx.get(cref);const c=(d.exists?+d.data().v:0)+1;tx.set(cref,{v:c});return String(c)})}catch(e){s.no=ref.id.slice(-6).toUpperCase();toast('تعذر الترقيم التسلسلي، راجع صلاحيات Firebase')}s.uid=auth.currentUser.uid;await ref.set({v:{date:key,sale:JSON.parse(JSON.stringify(s))}});s._id=ref.id;today.s.push(s);todayKey=key};
+renderReceipt=eval('('+renderReceipt.toString()
+.replace("L3('فاتورة رقم'",()=>"const L4=(ar,en,v,k=0.95,b=0)=>{const nu=/\\d/.test(String(v)),a=Math.round(f*k*1.4),n=Math.round((nu?nf:f)*k*1.4),h=Math.max(a,n);d.fnt(k,b);x.textAlign='right';x.fillText(ar,W-8,d.y);nu?d.nfnt(k,b):d.fnt(k,b);x.textAlign='center';x.fillText(bd(String(v)),W/2,d.y);d.fnt(k*0.75,0);x.textAlign='right';x.fillText(en,W-8,d.y+h-2);d.y+=h+Math.round(f*k*0.75*1.4)};L3('فاتورة رقم'")
+.split("L3('عدد الأصناف','Items'").join("L4('عدد الأصناف','Items'")
+.split("L3('عدد القطع','Total Qty'").join("L4('عدد القطع','Total Qty'")
+.split("L3('الدفع','Payment'").join("L4('الدفع','Payment'")
+.split("L3('الحالة','Status'").join("L4('الحالة','Status'")
++')');
 </script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>
