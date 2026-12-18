@@ -198,7 +198,7 @@ async function recordSale(s){if(!cur||!auth.currentUser)throw new Error('يلز�
 async function pay(meth){if(!cart.length)return toast('الفاتورة فارغة');const t=total();if(meth==='كاش'&&got&&got<t)return toast('المبلغ المستلم أقل من الإجمالي');
 const tb=curT?TBL.find(x=>x.id===curT):null,o=curT?TB[curT]:null;
 const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot:t,rc:meth==='كاش'&&got?got:t,items:cart.map(l=>({n:l.n,e:l.e||'',p:l.p,q:l.q,...(l.p0!=null&&l.p0!==l.p?{p0:l.p0}:{})})),tb:tb?tb.hall+' '+tb.no:'',w:o?o.waiter:''};
-try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
+try{await recordSale(s)}catch(e){console.error(e);return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':''))}
 try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 if(curT){const id=curT;curT=null;putT(id,[])}cart=[];got=0;draw();toast('تم البيع')}
 const _iu=invUI;invUI=async function(){try{await ensureCurrentDay()}catch(e){}_iu()};
@@ -360,7 +360,7 @@ const spItems=()=>cart.map((l,k)=>({n:l.n,e:l.e||'',p:l.p,q:sp[k]||0,note:l.note
 function spPrint(){const it=spItems();if(!it.length)return toast('اختر أصنافاً أولاً');const t=TBL.find(x=>x.id===curT);printR({no:'—',t:Date.now(),u:cur.u,m:'غير مدفوعة',tot:spTot(),rc:0,items:it,tb:t.hall+' '+t.no,w:(TB[curT]||{}).waiter||'',unpaid:true})}
 async function spPay(meth){const it=spItems();if(!it.length)return toast('اختر أصنافاً أولاً');const t=TBL.find(x=>x.id===curT),o=TB[curT],tot=spTot();
 const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot,rc:tot,items:it,tb:t.hall+' '+t.no+' (جزء)',w:o?o.waiter:''};
-try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
+try{await recordSale(s)}catch(e){console.error(e);return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':''))}
 try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 cart.forEach((l,k)=>{l.q-=sp[k]||0;l.sent=Math.min(l.sent||0,l.q)});cart=cart.filter(l=>l.q>0);
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('spl');draw();toast('تم دفع الحساب كاملاً وأُغلقت الطاولة')}
@@ -408,7 +408,7 @@ function gSale(g,m,unpaid){const t=TBL.find(x=>x.id===curT),o=TB[curT],it=cart.f
 return{no:unpaid?'—':today.s.length+1,t:Date.now(),u:cur.u,m,tot,rc:unpaid?0:tot,items:it,tb:t.hall+' '+t.no,w:o?o.waiter:'',sub:g,cu:t.ph?t.no:'',ty:t.ph?(t.ty||''):'',unpaid:!!unpaid}}
 function gPrint(g){const s=gSale(g,'غير مدفوعة',true);if(!s.items.length)return toast('الفاتورة '+g+' فارغة');printR(s)}
 async function gPay(g,meth){const s=gSale(g,meth,false);if(!s.items.length)return toast('الفاتورة '+g+' فارغة');const np=$('#subnp')&&$('#subnp').checked;
-try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
+try{await recordSale(s)}catch(e){console.error(e);return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':''))}
 if(!np){try{printR(s)}catch(e){toast('تعذرت الطباعة')}}
 cart=cart.filter(l=>grp(l)!==g);gx=gx.filter(x=>x!==g);
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('sub');draw();toast('أُغلقت الفاتورة '+g+' وأُغلقت الطاولة')}
