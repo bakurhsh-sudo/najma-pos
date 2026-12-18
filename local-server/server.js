@@ -96,6 +96,7 @@ const readBody = req => new Promise((ok, no) => {
 function page() {
   let h = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   h = h.replace(/<script src="\.\/vendor\/firebase\/[^"]+"><\/script>/g, '');
+  h = h.split('☁ سحابي').join('🖥 محلي').split('⚠ غير سحابي').join('⚠ غير متصل');
   return h.replace('<style>', '<script src="/local-shim.js"></script><style>');
 }
 
