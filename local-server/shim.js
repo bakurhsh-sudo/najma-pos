@@ -7,11 +7,14 @@
   try { user = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* تجاهل */ }
 
   async function api(p, body) {
-    const r = await fetch(p, {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 10000);
+    let r;
+    try { r = await fetch(p, {
+      signal: ac.signal,
       method: body ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (user ? user.token : '') },
       body: body ? JSON.stringify(body) : undefined
-    });
+    }); } catch (e) { throw Object.assign(new Error('timeout'), { code: 'unavailable' }); } finally { clearTimeout(to); }
     if (r.status === 401) { setUser(null); throw Object.assign(new Error('auth'), { code: 'unauthenticated' }); }
     if (r.status === 409) throw Object.assign(new Error('conflict'), { code: 'aborted' });
     if (!r.ok) throw Object.assign(new Error('server ' + r.status), { code: 'unavailable' });
