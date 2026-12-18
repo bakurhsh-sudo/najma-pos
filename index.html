@@ -517,7 +517,7 @@ async function ensureCurrentDay(){const k=dstr();if(todayKey!==k){today=cur&&cur
 const _dateW=W;W=async function(k){if(!cur||(cur.role!=='admin'&&!(cur.role==='cashier'&&k==='pur')))return toast('هذه الصفحة للمدير فقط');await ensureCurrentDay();return _dateW(k)};
 const _dateInvUI=invUI;invUI=async function(){if(!cur||cur.role!=='admin')return toast('هذه الصفحة للمدير فقط');await ensureCurrentDay();return _dateInvUI()};
 const _dateInvDay=invDay;invDay=async function(){if(!cur||cur.role!=='admin')return toast('هذه الصفحة للمدير فقط');if($('#idt')&&$('#idt').value===dstr())await ensureCurrentDay();return _dateInvDay()};
-const _datePay=pay;pay=async function(m){await ensureCurrentDay();return _datePay(m)};
+const _datePay=pay;let payBusy=false;pay=async function(m){if(payBusy)return;payBusy=true;const bs=[...document.querySelectorAll('#inv button[onclick^="pay"]')];bs.forEach(b=>b.disabled=true);const e=$('#toast');e.textContent='جارٍ الحفظ…';e.style.display='block';try{await ensureCurrentDay();return await _datePay(m)}finally{payBusy=false;bs.forEach(b=>b.disabled=false)}};
 const _dateAddExp=addExp;addExp=async function(){await ensureCurrentDay();return _dateAddExp()};
 const _dateAddPur=addPur;addPur=async function(){await ensureCurrentDay();return _dateAddPur()};
 const _dateDelPur=delPur;delPur=async function(i){await ensureCurrentDay();return _dateDelPur(i)};
