@@ -162,7 +162,9 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, '0.0.0.0', () => {
   console.log('\nالخادم يعمل. افتح من أي جهاز على نفس الواي فاي:');
-  for (const L of Object.values(os.networkInterfaces()))
-    for (const a of L) if (a.family === 'IPv4' && !a.internal) console.log(`   http://${a.address}:${PORT}`);
+  try {
+    for (const L of Object.values(os.networkInterfaces()))
+      for (const a of L) if (a.family === 'IPv4' && !a.internal) console.log(`   http://${a.address}:${PORT}`);
+  } catch (e) { console.log(`   (تعذر عرض العنوان، اعرفه من إعدادات الواي فاي) المنفذ ${PORT}`); }
   console.log('\nلا تغلق هذه النافذة.');
 });
