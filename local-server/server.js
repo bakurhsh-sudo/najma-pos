@@ -71,7 +71,10 @@ backup();
 setInterval(backup, 3600e3);
 
 // ---------- الجلسات والبث ----------
-const sessions = new Map(); // token -> { email, uid }
+const SESS = path.join(DATA, 'sessions.json');
+const sessions = new Map(); // token -> { email, uid }، محفوظة على القرص لتبقى بعد إعادة التشغيل
+try { for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(SESS, 'utf8')))) sessions.set(k, v); } catch (e) { /* لا جلسات */ }
+const saveSessions = () => { try { fs.writeFileSync(SESS, JSON.stringify(Object.fromEntries(sessions))); } catch (e) { /* تجاهل */ } };
 const clients = new Set();
 function broadcast(p) {
   const col = p.split('/')[0];
@@ -118,6 +121,7 @@ http.createServer(async (req, res) => {
       if (!u || !check(String(password), u.pw)) return send(res, 401, { error: 'bad' });
       const token = crypto.randomBytes(24).toString('hex');
       sessions.set(token, { email: k, uid: u.uid });
+      saveSessions();
       return send(res, 200, { token, email: k, uid: u.uid });
     }
 
