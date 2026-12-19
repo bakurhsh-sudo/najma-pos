@@ -19,7 +19,8 @@ service cloud.firestore {
     }
 
     match /sales/{saleId} {
-      allow read, update, delete: if isAdmin();
+      allow read, update: if isAdmin() || isCashier();
+      allow delete: if isAdmin();
       allow create: if isCashier()
         && request.resource.data.keys().hasOnly(['v'])
         && request.resource.data.v.keys().hasOnly(['date', 'sale'])
@@ -32,7 +33,7 @@ service cloud.firestore {
         && request.resource.data.v.sale.t is number
         && request.resource.data.v.sale.u is string
         && request.resource.data.v.sale.uid == request.auth.uid
-        && request.resource.data.v.sale.m in ['كاش', 'بطاقة']
+        && request.resource.data.v.sale.m in ['كاش', 'بطاقة', 'مختلط']
         && request.resource.data.v.sale.tot is number
         && request.resource.data.v.sale.rc is number
         && request.resource.data.v.sale.items is list
