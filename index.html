@@ -211,7 +211,7 @@ async function recordSale(s){if(!cur||!auth.currentUser)throw new Error('يلز�
 async function pay(meth){if(!cart.length)return toast('الفاتورة فارغة');const t=total();if(meth==='كاش'&&got&&got<t)return toast('المبلغ المستلم أقل من الإجمالي');
 const tb=curT?TBL.find(x=>x.id===curT):null,o=curT?TB[curT]:null;
 const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot:t,rc:meth==='كاش'&&got?got:t,items:cart.map(l=>({n:l.n,e:l.e||'',p:l.p,q:l.q,...(l.p0!=null&&l.p0!==l.p?{p0:l.p0}:{})})),tb:tb?tb.hall+' '+tb.no:'',w:o?o.waiter:''};
-try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
+try{await recordSale(s)}catch(e){console.error(e);return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':''))}
 try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 if(curT){const id=curT;curT=null;putT(id,[])}cart=[];got=0;draw();toast('تم البيع')}
 function mixedUI(){if(!cart.length)return toast('الفاتورة فارغة');const t=total(),half=(t/2).toFixed(2);
@@ -323,7 +323,7 @@ await S('tables/'+id,{items:JSON.parse(JSON.stringify(cart)),waiter:cur.u,t:Date
 document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row" id="leave" style="display:none"><button class="p" onclick="openT(null)">✖ إنهاء والعودة لبيع جديد</button></div>');
 const _d3=draw;draw=function(){_d3();$('#leave').style.display=curT?'flex':'none'};
 const _rt=refreshTables;refreshTables=function(){_rt();const b=$('#tbb');if(b)b.insertAdjacentHTML('afterbegin','<button class="p" style="width:100%;margin-bottom:8px" onclick="openT(null)">➕ طلب جديد (بدون طاولة)</button>')};
-renderReceipt=eval('('+renderReceipt.toString().replace("d.wrap(i.n,cN-16)","d.wrap(i.n,cN-16).concat(i.e?d.wrap(i.e,cN-16):[],i.note?d.wrap('('+i.note+')',cN-16):[])")+')');
+renderReceipt=eval('('+renderReceipt.toString().replace("d.wrap(i.n,cN-16)","d.wrap(i.n,cN-16).concat(i.note?d.wrap('('+i.note+')',cN-16):[])")+')');
 pay=eval('('+pay.toString().replace("p:l.p,q:l.q}))","p:l.p,q:l.q,note:l.note||''}))")+')');
 draft=eval('('+draft.toString().replace("p:l.p,q:l.q}))","p:l.p,q:l.q,note:l.note||''}))")+')');
 let ed=null,edD='';
@@ -405,7 +405,7 @@ cart.forEach((l,k)=>{l.q-=sp[k]||0;l.sent=Math.min(l.sent||0,l.q)});cart=cart.fi
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('spl');draw();toast('تم دفع الحساب كاملاً وأُغلقت الطاولة')}else{saveT();draw();splitUI();toast('تم دفع جزء مختلط، اختر الشخص التالي')}}
 async function spPay(meth){const it=spItems();if(!it.length)return toast('اختر أصنافاً أولاً');const t=TBL.find(x=>x.id===curT),o=TB[curT],tot=spTot();
 const s={no:today.s.length+1,t:Date.now(),u:cur.u,m:meth,tot,rc:tot,items:it,tb:t.hall+' '+t.no+' (جزء)',w:o?o.waiter:''};
-try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
+try{await recordSale(s)}catch(e){console.error(e);return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':''))}
 try{printR(s)}catch(e){toast('تعذرت الطباعة')}
 cart.forEach((l,k)=>{l.q-=sp[k]||0;l.sent=Math.min(l.sent||0,l.q)});cart=cart.filter(l=>l.q>0);
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('spl');draw();toast('تم دفع الحساب كاملاً وأُغلقت الطاولة')}
@@ -463,7 +463,7 @@ if(!np){try{printR(s)}catch(e){toast('تعذرت الطباعة')}}
 cart=cart.filter(l=>grp(l)!==g);gx=gx.filter(x=>x!==g);closeW('gmixed');
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('sub');draw();toast('أُغلقت الفاتورة '+g+' وأُغلقت الطاولة')}else{const gs=gList();if(!gs.includes(ag))ag=gs[0];saveT();lines();subDraw();toast('تم الدفع المختلط لفاتورة '+g)}}
 async function gPay(g,meth){const s=gSale(g,meth,false);if(!s.items.length)return toast('الفاتورة '+g+' فارغة');const np=$('#subnp')&&$('#subnp').checked;
-try{await recordSale(s)}catch(e){return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب')}
+try{await recordSale(s)}catch(e){console.error(e);return toast('تعذر حفظ الفاتورة. تحقق من الاتصال أو صلاحية الحساب'+(e&&(e.code||e.message)?' ('+(e.code||e.message)+')':''))}
 if(!np){try{printR(s)}catch(e){toast('تعذرت الطباعة')}}
 cart=cart.filter(l=>grp(l)!==g);gx=gx.filter(x=>x!==g);
 if(!cart.length){const id=curT;curT=null;putT(id,[]);closeW('sub');draw();toast('أُغلقت الفاتورة '+g+' وأُغلقت الطاولة')}
@@ -572,7 +572,7 @@ async function ensureCurrentDay(){const k=dstr();if(todayKey!==k){today=cur&&cur
 const _dateW=W;W=async function(k){if(!cur||(cur.role!=='admin'&&!(cur.role==='cashier'&&k==='pur')))return toast('هذه الصفحة للمدير فقط');await ensureCurrentDay();return _dateW(k)};
 const _dateInvUI=invUI;invUI=async function(){if(!cur||!['admin','cashier'].includes(cur.role))return toast('عرض الفواتير للكاشير والمدير فقط');await ensureCurrentDay();return _dateInvUI()};
 const _dateInvDay=invDay;invDay=async function(){if(!cur||!['admin','cashier'].includes(cur.role))return toast('عرض الفواتير للكاشير والمدير فقط');if($('#idt')&&$('#idt').value===dstr())await ensureCurrentDay();return _dateInvDay()};
-const _datePay=pay;pay=async function(m){await ensureCurrentDay();return _datePay(m)};
+const _datePay=pay;let payBusy=false;pay=async function(m){if(payBusy)return;payBusy=true;const bs=[...document.querySelectorAll('#inv button[onclick^="pay"]')];bs.forEach(b=>b.disabled=true);const e=$('#toast');e.textContent='جارٍ الحفظ…';e.style.display='block';try{await ensureCurrentDay();return await _datePay(m)}finally{payBusy=false;bs.forEach(b=>b.disabled=false)}};
 const _dateAddExp=addExp;addExp=async function(){await ensureCurrentDay();return _dateAddExp()};
 const _dateAddPur=addPur;addPur=async function(){await ensureCurrentDay();return _dateAddPur()};
 const _dateDelPur=delPur;delPur=async function(i){await ensureCurrentDay();return _dateDelPur(i)};
@@ -610,4 +610,45 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)ensur
   box.addEventListener('click',e=>{if(e.target.closest('.ln [data-price-edit]')){e.stopPropagation();e.preventDefault();return}
     if(Date.now()-lastLong<900){e.stopPropagation();e.preventDefault()}},true);
 })();
+recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc();try{const cref=fs.doc('counters/invoice');s.no=await fs.runTransaction(async tx=>{const d=await tx.get(cref);const c=(d.exists?+d.data().v:0)+1;tx.set(cref,{v:c});return c})}catch(e){s.no=ref.id.slice(-6).toUpperCase();toast('تعذر الترقيم التسلسلي، راجع صلاحيات Firebase')}s.uid=auth.currentUser.uid;await ref.set({v:{date:key,sale:JSON.parse(JSON.stringify(s))}});s._id=ref.id;today.s.push(s);todayKey=key};
+renderReceipt=eval('('+renderReceipt.toString().replace("L3('الإجمالي','Total',QB(s.tot),1.3,1);",()=>"d.fnt(1.3,1);x.textAlign='right';x.fillText('الإجمالي Total (QAR)',W-8,d.y);d.nfnt(1.2,1);x.textAlign='center';x.fillText(N(s.tot),(xU+xL)/2,d.y);d.y+=Math.round(nf*1.2*1.4);")+')');
+document.head.insertAdjacentHTML('beforeend','<style>.cashier #inv button[onclick="invUI()"]{display:block}</style>');
+async function cashSales(d){const ss=await fs.collection('sales').where('v.date','==',d).where('v.sale.uid','==',auth.currentUser.uid).get();return ss.docs.map(doc=>({...doc.data().v.sale,_id:doc.id})).sort((a,b)=>a.t-b.t)}
+invUI=async function(){if(!cur||cur.role==='waiter')return toast('غير متاح');await ensureCurrentDay();win('inv','فواتير البيع',`<input type='date' id='idt' value='${dstr()}' ${cur.role==='admin'?'':`min='${dstr()}' max='${dstr()}'`} onchange='invDay()'><div id='ib'></div>`);invDay()};
+invDay=async function(){if(!cur||cur.role==='waiter')return;const d=$('#idt').value;let list;
+try{if(cur.role==='admin'){if(d===dstr())await ensureCurrentDay();list=(d===dstr()?today:await dayOf(d)).s}else list=await cashSales(d)}catch(e){return toast('تعذر تحميل الفواتير')}
+invList=list;const T=list.reduce((a,s)=>a+s.tot,0);
+$('#ib').innerHTML=`<table><tr><th>#</th><th>الوقت</th><th>الكاشير</th><th>الدفع</th><th>الإجمالي</th><th></th></tr>${list.map((s,i)=>`<tr><td>${s.no}</td><td>${new Date(s.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.u)}</td><td>${s.void?'ملغاة':s.m}</td><td>${s.void?'<s>0</s>':Q(s.tot)}</td><td><button onclick='printInv(${i})'>طباعة</button> <button onclick='invEdit(${i})'>تعديل</button></td></tr><tr><td colspan=6 style='font-size:12px;color:var(--mu)'>${s.items.map(a=>esc(a.n)+' x'+a.q).join('، ')}${s.log?`<br><span style='color:var(--pr)'>عُدّلت بواسطة ${esc(s.log[s.log.length-1].by)} (الأصلية: ${Q(s.log[0].from)})</span>`:''}</td></tr>`).reverse().join('')||'<tr><td>لا مبيعات</td></tr>'}</table><div class='tot'><span>الإجمالي</span><span>${Q(T)}</span></div>`};
+edSave=async function(){if(!ed.items.length)return toast('الفاتورة فارغة');const old=invList.find(s=>s.t===ed.t&&s.no===ed.no),nt=edTot();ed.m=$('#edm').value;ed.tot=nt;ed.rc=ed.m==='كاش'?Math.max(old.rc||0,nt):nt;
+const snap={by:cur.u,t:Date.now(),from:old.tot,to:nt,m:old.m,rc:old.rc||0,items:JSON.parse(JSON.stringify(old.items))};
+ed.log=(old.log||[]).concat([snap]);const cp=JSON.parse(JSON.stringify(ed));
+if(await upSale(old,cp)&&confirm('طباعة الفاتورة المعدلة؟'))printR(cp)};
+const _eu=edUI;edUI=function(){_eu();if(cur.role!=='admin'){const b=document.querySelector('#w-ied button[onclick="edVoid()"]');if(b)b.remove()}};
+const _ev=edVoid;edVoid=function(){if(cur.role!=='admin')return toast('إلغاء الفاتورة للمدير فقط');return _ev()};
+recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc();try{const cref=fs.doc('counters/invoice');s.no=await fs.runTransaction(async tx=>{const d=await tx.get(cref);const c=(d.exists?+d.data().v:0)+1;tx.set(cref,{v:c});return String(c)})}catch(e){s.no=ref.id.slice(-6).toUpperCase();toast('تعذر الترقيم التسلسلي، راجع صلاحيات Firebase')}s.uid=auth.currentUser.uid;await ref.set({v:{date:key,sale:JSON.parse(JSON.stringify(s))}});s._id=ref.id;today.s.push(s);todayKey=key};
+renderReceipt=eval('('+renderReceipt.toString()
+.replace("L3('فاتورة رقم'",()=>"const L4=(ar,en,v,k=0.95,b=0)=>{const nu=/\\d/.test(String(v)),a=Math.round(f*k*1.4),n=Math.round((nu?nf:f)*k*1.4),h=Math.max(a,n);d.fnt(k,b);x.textAlign='right';x.fillText(ar,W-8,d.y);nu?d.nfnt(k,b):d.fnt(k,b);x.textAlign='center';x.fillText(bd(String(v)),W/2,d.y);d.fnt(k*0.75,0);x.textAlign='right';x.fillText(en,W-8,d.y+h-2);d.y+=h+Math.round(f*k*0.75*1.4)};L3('فاتورة رقم'")
+.split("L3('عدد الأصناف','Items'").join("L4('عدد الأصناف','Items'")
+.split("L3('عدد القطع','Total Qty'").join("L4('عدد القطع','Total Qty'")
+.split("L3('الدفع','Payment'").join("L4('الدفع','Payment'")
+.split("L3('الحالة','Status'").join("L4('الحالة','Status'")
++')');
+renderReceipt=eval('('+renderReceipt.toString().replace("x.fillText('الإجمالي Total (QAR)',W-8,d.y);d.nfnt(1.2,1);x.textAlign='center';x.fillText(N(s.tot),(xU+xL)/2,d.y);",()=>"x.fillText('الإجمالي Total',W-8,d.y);d.nfnt(1.2,1);const tv=N(s.tot),w1=x.measureText(tv).width;d.fnt(0.8,1);const w2=x.measureText(' QR').width,sx=(xU+xL)/2-(w1+w2)/2;x.textAlign='left';d.nfnt(1.2,1);x.fillText(tv,sx,d.y);d.fnt(0.8,1);x.fillText(' QR',sx+w1,d.y+4);")+')');
+;(function(){
+  const base=renderReceipt;
+  renderReceipt=async function(s){
+    if(!s||!s.unpaid)return base(s);
+    const P=CanvasRenderingContext2D.prototype,orig=P.fillText;
+    P.fillText=function(t,...a){
+      if(typeof t==='string'){
+        if(/Card|Cash/.test(t)&&/بطاقة|كاش/.test(t))t='-';
+        else if(/Paid/.test(t)&&!/Unpaid/.test(t))t='غير مدفوعة Unpaid';
+      }
+      return orig.call(this,t,...a);
+    };
+    try{return await base(s)}finally{P.fillText=orig}
+  };
+})();
+recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc(),cref=fs.doc('counters/invoice'),saved=await fs.runTransaction(async tx=>{const d=await tx.get(cref),n=(d.exists?Number(d.data().v):0)+1;if(!Number.isSafeInteger(n)||n<1)throw new Error('عداد الفواتير غير صالح');const sale={...s,no:String(n),uid:auth.currentUser.uid};tx.set(cref,{v:n});tx.set(ref,{v:{date:key,sale:JSON.parse(JSON.stringify(sale))}});return sale});Object.assign(s,saved);s._id=ref.id;today.s.push(s);todayKey=key};
+document.querySelector('header small').textContent+=' · v9';
 </script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>
