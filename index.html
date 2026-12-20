@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;borde
 
 <div id="cash"><div class="row"><button onclick="rec(50)">50</button><button onclick="rec(100)">100</button><button onclick="rec(200)">200</button><button onclick="rec(500)">500</button><button onclick="rec(0)">مسح</button></div>
 <div style="display:flex;justify-content:space-between;font-size:14px"><span>المستلم: <b id="rcv">0</b></span><span>الباقي: <b id="chg">0</b></span></div></div>
-<div class="row"><button class="p" style="padding:14px;font-size:17px" onclick="pay('كاش')">كاش</button><button class="g" style="padding:14px;font-size:17px" onclick="pay('بطاقة')">بطاقة</button><button class="g" style="padding:14px;font-size:17px" onclick="mixedUI()">مختلط</button></div><div class="row"><button onclick="printLast()">🖨 طباعة آخر إيصال</button><button id="cashier-invoices" onclick="invUI()">📄 فواتير البيع</button></div><div class="row"><button onclick="cart=[];rec(0);lines()">🗑 إفراغ السلة</button></div></div></div>
+<div class="row"><button class="p" style="padding:14px;font-size:17px" onclick="pay('كاش')">كاش</button><button class="g" style="padding:14px;font-size:17px;background:#1a7f37;border-color:#1a7f37" onclick="mixedUI()">مختلط</button><button class="g" style="padding:14px;font-size:17px" onclick="pay('بطاقة')">بطاقة</button></div><div class="row"><button onclick="printLast()">🖨 طباعة آخر إيصال</button><button id="cashier-invoices" onclick="invUI()">📄 فواتير البيع</button></div><div class="row"><button onclick="cart=[];rec(0);lines()">🗑 إفراغ السلة</button></div></div></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),Q=n=>(+n||0).toFixed(2).replace(/\.00$/,'')+' ر.ق';
