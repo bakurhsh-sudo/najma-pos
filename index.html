@@ -194,7 +194,7 @@ function printInv(i){printR(invList[i])}
 init();
  document.head.insertAdjacentHTML('beforeend','<style>.cl{padding:3px 10px;border-radius:12px;font-size:12px;background:#1a7f37;color:#fff;white-space:nowrap}.cl.off{background:#444;color:#ffd}</style>');
 document.querySelector('header .sp').insertAdjacentHTML('beforebegin','<span id="cl" class="cl"></span>');
-function netUI(){const e=$('#cl'),on=navigator.onLine;e.textContent=on?'☁ سحابي':'⚠ غير سحابي';e.classList.toggle('off',!on)}
+function netUI(){const e=$('#cl'),on=navigator.onLine;let pending=0;try{pending=getOfflineSales().length}catch(x){}e.textContent=on?(pending?'☁ مزامنة '+pending:'☁ سحابي'):(pending?'⚠ بيع مباشر · '+pending+' بانتظار المزامنة':'⚠ وضع بيع مباشر');e.classList.toggle('off',!on);if(!on){curT=null;cart=cart||[];closeW('tbl');closeW('spl');closeW('sub');closeW('ph');try{draw()}catch(x){}}else syncOfflineSales()}
 addEventListener('online',netUI);addEventListener('offline',netUI);netUI();
 TR.push(['غير سحابي','Offline'],['سحابي','Cloud']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function S(path,v){try{await fs.doc(path).set({v:JSON.parse(JSON.stringify(v))})}catch(e){toast('تعذر الحفظ السحابي')}} 
@@ -213,11 +213,11 @@ auth.onAuthStateChanged(async u=>{if(unsub){unsub();unsub=null}if(!u){if(cur){cu
 try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
 const em=u.email.toLowerCase(),lp=em.split('@')[0];cur={u:lp,role:ADMINS.includes(em)?'admin':(/^waiter/.test(lp)?'waiter':'cashier')};
 document.body.classList.toggle('wt',cur.role==='waiter');document.body.classList.toggle('cashier',cur.role==='cashier');await loadDay();$('#login').style.display='none';
-unsub=fs.collection('tables').onSnapshot(sn=>{TB={};sn.forEach(d=>{const v=d.data().v;if(v&&v.items&&v.items.length)TB[d.id]=v});refreshTables()},()=>{});draw()}
+unsub=fs.collection('tables').onSnapshot(sn=>{TB={};sn.forEach(d=>{const v=d.data().v;if(v&&v.items&&v.items.length)TB[d.id]=v});refreshTables()},()=>{});draw();syncOfflineSales()}
 catch(x){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات'}})}
-function tablesUI(){win('tbl','الطاولات','<div id="tbb"></div>');refreshTables()}
+function tablesUI(){if(!navigator.onLine){curT=null;closeW('tbl');draw();return toast('الطاولات متاحة عند عودة الإنترنت؛ استخدم البيع المباشر') }win('tbl','الطاولات','<div id="tbb"></div>');refreshTables()}
 function refreshTables(){const b=$('#tbb');if(!b)return;b.innerHTML=HALLS.map(h=>`<b>${h[0]}</b><div class="tg">${TBL.filter(x=>x.hall===h[0]).map(x=>{const o=TB[x.id],tot=o?o.items.reduce((a,l)=>a+l.p*l.q,0):0;return `<button class="tb ${o?'bz':''}" onclick="openT('${x.id}')">${x.no}${o?`<small>${Q(tot)}</small><small>${esc(o.waiter||'')}</small>`:'<small>فارغة</small>'}</button>`}).join('')}</div>`).join('')+`<button onclick="openT(null)">بيع مباشر بدون طاولة</button>`}
-function openT(id){curT=id;const o=id&&TB[id];cart=o?JSON.parse(JSON.stringify(o.items)):[];got=0;closeW('tbl');draw()}
+function openT(id){if(!navigator.onLine&&id!==null){curT=null;draw();closeW('tbl');return toast('الطاولات متوقفة مؤقتاً أثناء انقطاع الإنترنت')}curT=id;const o=id&&TB[id];cart=o?JSON.parse(JSON.stringify(o.items)):[];got=0;closeW('tbl');draw()}
 function saveT(){if(!curT)return;const id=curT,items=JSON.parse(JSON.stringify(cart));clearTimeout(tableSaveTimers.get(id));tableSaveTimers.set(id,setTimeout(()=>{tableSaveTimers.delete(id);putT(id,items)},700))}
 async function putT(id,items){const o=TB[id],t=TBL.find(x=>x.id===id);clearTimeout(tableSaveTimers.get(id));tableSaveTimers.delete(id);const value=items.length?{items,waiter:(o&&o.waiter)||cur.u,t:(o&&o.t)||Date.now(),hall:t.hall}:null,previous=tableWriteQueues.get(id)||Promise.resolve();let write;write=previous.catch(()=>{}).then(()=>S('tables/'+id,value));tableWriteQueues.set(id,write);try{await write}finally{if(tableWriteQueues.get(id)===write)tableWriteQueues.delete(id)}}
 const _draw=draw;draw=function(){_draw();const t=curT&&TBL.find(x=>x.id===curT);if(t)$('#inum').textContent='— '+t.hall+' طاولة '+t.no};
@@ -619,6 +619,9 @@ const _datePrRun=prRun;prRun=async function(){await ensureCurrentDay();return _d
 const _dateShUI=shUI;shUI=async function(){await ensureCurrentDay();return _dateShUI()};
 const _dateShRun=shRun;shRun=async function(){await ensureCurrentDay();return _dateShRun()};
 const _dateShClose=shClose;shClose=async function(){await ensureCurrentDay();return _dateShClose()};
+const _offlineSendKitchen=sendKitchen;sendKitchen=function(){if(!navigator.onLine)return toast('الطلبات للطاولات والإرسال للمطبخ متوقفان مؤقتاً أثناء انقطاع الإنترنت');return _offlineSendKitchen()};
+if(typeof holdBill==='function'){const _offlineHoldBill=holdBill;holdBill=function(){if(!navigator.onLine){curT=null;draw();return toast('أدخل الطلبات على بيع مباشر فقط أثناء انقطاع الإنترنت')}return _offlineHoldBill()}}
+const _offlinePayGuard=pay;pay=async function(m){if(!navigator.onLine){curT=null;gx=[];ag='A';draw()}return _offlinePayGuard(m)};
 setInterval(()=>{if(cur)ensureCurrentDay().catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)ensureCurrentDay().catch(()=>{})});
 ;(function(){
@@ -650,6 +653,7 @@ async function cashSales(d){const ss=await fs.collection('sales').where('v.date'
 invUI=async function(){if(!cur||cur.role==='waiter')return toast('غير متاح');await ensureCurrentDay();win('inv','فواتير البيع',`<input type='date' id='idt' value='${dstr()}' ${cur.role==='admin'?'':`min='${dstr()}' max='${dstr()}'`} onchange='invDay()'><div id='ib'></div>`);invDay()};
 invDay=async function(){if(!cur||cur.role==='waiter')return;const d=$('#idt').value;let list;
 try{if(cur.role==='admin'){if(d===dstr())await ensureCurrentDay();list=(d===dstr()?today:await dayOf(d)).s}else list=await cashSales(d)}catch(e){return toast('تعذر تحميل الفواتير')}
+if(!navigator.onLine){const pending=getOfflineSales().filter(row=>row.sale.date===d).map(row=>({...row.sale.sale,_offlineId:row.offlineId,_pendingSync:true}));list=[...new Set([...(Array.isArray(list)?list:[]),...pending].map(s=>JSON.stringify(s)))].map(s=>JSON.parse(s))}
 invList=list;const T=list.reduce((a,s)=>a+s.tot,0);
 $('#ib').innerHTML=`<table><tr><th>#</th><th>الوقت</th><th>الكاشير</th><th>الدفع</th><th>الإجمالي</th><th></th></tr>${list.map((s,i)=>`<tr><td>${s.no}</td><td>${new Date(s.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.u)}</td><td>${s.void?'ملغاة':s.m}</td><td>${s.void?'<s>0</s>':Q(s.tot)}</td><td><button onclick='printInv(${i})'>طباعة</button> <button onclick='invEdit(${i})'>تعديل</button></td></tr><tr><td colspan=6 style='font-size:12px;color:var(--mu)'>${s.items.map(a=>esc(a.n)+' x'+a.q).join('، ')}${s.log?`<br><span style='color:var(--pr)'>عُدّلت بواسطة ${esc(s.log[s.log.length-1].by)} (الأصلية: ${Q(s.log[0].from)})</span>`:''}</td></tr>`).reverse().join('')||'<tr><td>لا مبيعات</td></tr>'}</table><div class='tot'><span>الإجمالي</span><span>${Q(T)}</span></div>`};
 edSave=async function(){if(!ed.items.length)return toast('الفاتورة فارغة');const old=invList.find(s=>s.t===ed.t&&s.no===ed.no),nt=edTot();ed.m=$('#edm').value;ed.tot=nt;ed.rc=ed.m==='كاش'?Math.max(old.rc||0,nt):nt;
@@ -682,7 +686,13 @@ renderReceipt=eval('('+renderReceipt.toString().replace("x.fillText('الإجم�
     try{return await base(s)}finally{P.fillText=orig}
   };
 })();
+const OFFLINE_SALES_KEY='najma-offline-sales-v1';
+function getOfflineSales(){try{const v=JSON.parse(localStorage.getItem(OFFLINE_SALES_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function saveOfflineSales(rows){try{localStorage.setItem(OFFLINE_SALES_KEY,JSON.stringify(rows));return true}catch(e){toast('تعذر حفظ الفاتورة على الجهاز؛ لا تمسح بيانات المتصفح');return false}}
+function queueOfflineSale(s){const ts=Date.now(),rnd=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+ts.toString(36)).replace(/-/g,'').slice(0,12).toUpper(),offlineId='offline-'+ts.toString(36)+'-'+rnd.toLower(),sale={...s,no:'OFF-'+ts.toString(36).toUpper(),uid:auth.currentUser.uid,_offlineId:offlineId,_pendingSync:true};const rows=getOfflineSales();rows.push({offlineId,sale:{date:dstr(),sale:JSON.parse(JSON.stringify(sale))}});if(!saveOfflineSales(rows))throw new Error('تعذر التخزين المحلي');Object.assign(s,sale);today.s.push(s);todayKey=dstr();netUI();return s}
+let offlineSyncRunning=false;
+async function syncOfflineSales(){if(offlineSyncRunning||!navigator.onLine||!cur||!auth?.currentUser||!fs)return;offlineSyncRunning=true;try{const rows=getOfflineSales();for(const row of rows){const key=row.sale.date,ref=fs.collection('sales').doc(row.offlineId),cref=fs.doc('counters/invoice');let saved;try{saved=await fs.runTransaction(async tx=>{const d=await tx.get(cref),n=(d.exists?Number(d.data().v):0)+1;if(!Number.isSafeInteger(n)||n<1)throw new Error('عداد الفواتير غير صالح');const sale={...row.sale.sale,no:String(n),uid:row.sale.sale.uid};delete sale._pendingSync;tx.set(cref,{v:n});tx.set(ref,{v:{date:key,sale:JSON.parse(JSON.stringify(sale))}});return sale})}catch(e){throw e}const remaining=getOfflineSales().filter(x=>x.offlineId!==row.offlineId);saveOfflineSales(remaining);today.s=today.s.map(s=>s._offlineId===row.offlineId?{...saved,_offlineId:row.offlineId,_id:ref.id}:s)}netUI()}catch(e){netUI()}finally{offlineSyncRunning=false}}
 let saleWriteInProgress=false;
-recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');if(saleWriteInProgress)throw new Error('يوجد دفع قيد الحفظ، انتظر قليلاً');saleWriteInProgress=true;try{const key=dstr(),ref=fs.collection('sales').doc(),cref=fs.doc('counters/invoice'),saved=await fs.runTransaction(async tx=>{const d=await tx.get(cref),n=(d.exists?Number(d.data().v):0)+1;if(!Number.isSafeInteger(n)||n<1)throw new Error('عداد الفواتير غير صالح');const sale={...s,no:String(n),uid:auth.currentUser.uid};tx.set(cref,{v:n});tx.set(ref,{v:{date:key,sale:JSON.parse(JSON.stringify(sale))}});return sale});Object.assign(s,saved);s._id=ref.id;today.s.push(s);todayKey=key}finally{saleWriteInProgress=false}};
+recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(saleWriteInProgress)throw new Error('يوجد فاتورة قيد الحفظ، انتظر قليلاً');saleWriteInProgress=true;try{if(!navigator.onLine)return queueOfflineSale(s);const key=dstr(),ref=fs.collection('sales').doc(),cref=fs.doc('counters/invoice');try{const saved=await fs.runTransaction(async tx=>{const d=await tx.get(cref),n=(d.exists?Number(d.data().v):0)+1;if(!Number.isSafeInteger(n)||n<1)throw new Error('عداد الفواتير غير صالح');const sale={...s,no:String(n),uid:auth.currentUser.uid};tx.set(cref,{v:n});tx.set(ref,{v:{date:key,sale:JSON.parse(JSON.stringify(sale))}});return sale});Object.assign(s,saved);s._id=ref.id;today.s.push(s);todayKey=key}catch(e){if(!navigator.onLine)return queueOfflineSale(s);throw e}}finally{saleWriteInProgress=false}};
 document.querySelector('header small').textContent+=' · v9';
 </script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>
