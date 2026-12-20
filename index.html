@@ -194,7 +194,7 @@ function printInv(i){printR(invList[i])}
 init();
  document.head.insertAdjacentHTML('beforeend','<style>.cl{padding:3px 10px;border-radius:12px;font-size:12px;background:#1a7f37;color:#fff;white-space:nowrap}.cl.off{background:#444;color:#ffd}</style>');
 document.querySelector('header .sp').insertAdjacentHTML('beforebegin','<span id="cl" class="cl"></span>');
-function netUI(){const e=$('#cl'),on=navigator.onLine;let pending=0;try{pending=getOfflineSales().length}catch(x){}e.textContent=on?(pending?'☁ مزامنة '+pending:'☁ سحابي'):(pending?'⚠ بيع مباشر · '+pending+' بانتظار المزامنة':'⚠ وضع بيع مباشر');e.classList.toggle('off',!on);if(!on){curT=null;cart=cart||[];closeW('tbl');closeW('spl');closeW('sub');closeW('ph');try{draw()}catch(x){}}else syncOfflineSales()}
+function netUI(){const e=$('#cl'),on=navigator.onLine;let pending=0;try{pending=getOfflineSales().length}catch(x){}e.textContent=on?(pending?'☁ مزامنة '+pending:'☁ سحابي'):(pending?'⚠ بيع مباشر · '+pending+' بانتظار المزامنة':'⚠ وضع بيع مباشر');e.classList.toggle('off',!on);if(!on){curT=null;cart=cart||[];closeW('tbl');closeW('spl');closeW('sub');closeW('ph');try{draw()}catch(x){}}else if(cur)setTimeout(()=>syncOfflineSales(),0)}
 addEventListener('online',netUI);addEventListener('offline',netUI);netUI();
 TR.push(['غير سحابي','Offline'],['سحابي','Cloud']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function S(path,v){try{await fs.doc(path).set({v:JSON.parse(JSON.stringify(v))})}catch(e){toast('تعذر الحفظ السحابي')}} 
