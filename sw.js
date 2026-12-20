@@ -1,4 +1,4 @@
-const CACHE = 'najma-pos-shell-v20';
+const CACHE = 'najma-pos-shell-v21';
 const SHELL = [
   './',
   './index.html',
