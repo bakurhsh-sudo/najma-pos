@@ -198,14 +198,15 @@ TR.push(['غير سحابي','Offline'],['سحابي','Cloud']);TR.sort((a,b)=>b
 async function S(path,v){try{await fs.doc(path).set({v:JSON.parse(JSON.stringify(v))})}catch(e){toast('تعذر الحفظ السحابي')}} 
 const HALLS=[['صالة المطعم',9,'r'],['صالة العائلات',8,'f']];
 const TBL=[];HALLS.forEach(h=>{for(let i=1;i<=h[1];i++)TBL.push({id:h[2]+i,hall:h[0],no:i})});
-let TB={},curT=null,unsub=null,stT;
+let TB={},curT=null,unsub=null;
+const tableSaveTimers=new Map(),tableWriteQueues=new Map();
 document.head.insertAdjacentHTML('beforeend','<style>.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:8px 0 14px}.tb{padding:12px 4px;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px}.tb small{font-size:11px;color:var(--mu)}.tb.bz{background:#fde8e6;border-color:var(--pr);color:#7a1610}.tb.bz small{color:#7a1610}.cashier #cashier-invoices{display:inline-block!important}.wt header button[onclick^="W("],.wt #inv button[onclick^="pay("],.wt #inv button[onclick="printLast()"],.wt #inv button[onclick="invUI()"],.wt #cash,.cashier header button.nav-sales,.cashier header button.nav-rep,.cashier header button.nav-exp,.cashier header button.nav-wk,.cashier header button.nav-mgr,.cashier header button[onclick="shUI()"]{display:none}</style>');
 document.querySelector('header .sp').insertAdjacentHTML('afterend','<button onclick="tablesUI()">🪑 الطاولات</button>');
 document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div class="row"><button class="g" onclick="sendKitchen()">🍳 إرسال للمطبخ</button><button onclick="tablesUI()">🪑 الطاولات</button></div>');
 document.querySelector('#inv button[onclick^="cart=[]"]').setAttribute('onclick','clearCart()');
 TR.push(['الطاولات','Tables'],['إرسال للمطبخ','Send to kitchen'],['صالة المطعم','Restaurant hall'],['صالة العائلات','Family hall'],['فارغة','Free'],['طاولة','Table'],['بيع مباشر بدون طاولة','Counter sale']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function init(){if(typeof firebase==='undefined'||!firebase.initializeApp){cur=null;cart=[];loginUI();$('#le').textContent='تعذر تحميل خدمة الدخول السحابية';return}
-try{firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore();await fs.clearPersistence()}catch(e){loginUI();$('#le').textContent='تعذر مسح بيانات التخزين المؤقت. أغلق نوافذ التطبيق الأخرى ثم أعد المحاولة';return}
+try{firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore()}catch(e){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات';return}
 auth.onAuthStateChanged(async u=>{if(unsub){unsub();unsub=null}if(!u){if(cur){cur=null;location.reload();return}cur=null;cart=[];curT=null;loginUI();return}
 try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
 const em=u.email.toLowerCase(),lp=em.split('@')[0];cur={u:lp,role:ADMINS.includes(em)?'admin':(/^waiter/.test(lp)?'waiter':'cashier')};
@@ -215,8 +216,8 @@ catch(x){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة ا
 function tablesUI(){win('tbl','الطاولات','<div id="tbb"></div>');refreshTables()}
 function refreshTables(){const b=$('#tbb');if(!b)return;b.innerHTML=HALLS.map(h=>`<b>${h[0]}</b><div class="tg">${TBL.filter(x=>x.hall===h[0]).map(x=>{const o=TB[x.id],tot=o?o.items.reduce((a,l)=>a+l.p*l.q,0):0;return `<button class="tb ${o?'bz':''}" onclick="openT('${x.id}')">${x.no}${o?`<small>${Q(tot)}</small><small>${esc(o.waiter||'')}</small>`:'<small>فارغة</small>'}</button>`}).join('')}</div>`).join('')+`<button onclick="openT(null)">بيع مباشر بدون طاولة</button>`}
 function openT(id){curT=id;const o=id&&TB[id];cart=o?JSON.parse(JSON.stringify(o.items)):[];got=0;closeW('tbl');draw()}
-function saveT(){if(!curT)return;clearTimeout(stT);const id=curT,items=JSON.parse(JSON.stringify(cart));stT=setTimeout(()=>putT(id,items),700)}
-async function putT(id,items){const o=TB[id],t=TBL.find(x=>x.id===id);await S('tables/'+id,items.length?{items,waiter:(o&&o.waiter)||cur.u,t:(o&&o.t)||Date.now(),hall:t.hall}:null)}
+function saveT(){if(!curT)return;const id=curT,items=JSON.parse(JSON.stringify(cart));clearTimeout(tableSaveTimers.get(id));tableSaveTimers.set(id,setTimeout(()=>{tableSaveTimers.delete(id);putT(id,items)},700))}
+async function putT(id,items){const o=TB[id],t=TBL.find(x=>x.id===id);clearTimeout(tableSaveTimers.get(id));tableSaveTimers.delete(id);const value=items.length?{items,waiter:(o&&o.waiter)||cur.u,t:(o&&o.t)||Date.now(),hall:t.hall}:null,previous=tableWriteQueues.get(id)||Promise.resolve();let write;write=previous.catch(()=>{}).then(()=>S('tables/'+id,value));tableWriteQueues.set(id,write);try{await write}finally{if(tableWriteQueues.get(id)===write)tableWriteQueues.delete(id)}}
 const _draw=draw;draw=function(){_draw();const t=curT&&TBL.find(x=>x.id===curT);if(t)$('#inum').textContent='— '+t.hall+' طاولة '+t.no};
 const _add=add;add=function(id){_add(id);saveT()};
 const _q=q;q=function(k,d){_q(k,d);cart.forEach(l=>{if((l.sent||0)>l.q)l.sent=l.q});saveT()};
@@ -437,7 +438,7 @@ draft=eval('('+draft.toString().replace("unpaid:true}","unpaid:true,cu:t&&t.ph?t
 spPay=eval('('+spPay.toString().replace("w:o?o.waiter:''}","w:o?o.waiter:'',cu:t.ph?t.no:'',ty:t.ph?(t.ty||''):''}")+')');
 spPrint=eval('('+spPrint.toString().replace("unpaid:true}","unpaid:true,cu:t.ph?t.no:'',ty:t.ph?(t.ty||''):''}")+')');
 sendKitchen=eval('('+sendKitchen.toString().replace("d.T(t.hall,1.7,1)","d.T(t.ph&&t.ty?t.hall+' - '+t.ty:t.hall,1.7,1)")+')');
-async function putT(id,items){const o=TB[id],t=TBL.find(x=>x.id===id);await S('tables/'+id,items.length?{items,waiter:(o&&o.waiter)||cur.u,t:(o&&o.t)||Date.now(),hall:t.hall,no:t.ph?t.no:undefined,ty:t.ph?t.ty:undefined}:null)}
+async function putT(id,items){const o=TB[id],t=TBL.find(x=>x.id===id);clearTimeout(tableSaveTimers.get(id));tableSaveTimers.delete(id);const value=items.length?{items,waiter:(o&&o.waiter)||cur.u,t:(o&&o.t)||Date.now(),hall:t.hall,no:t.ph?t.no:undefined,ty:t.ph?t.ty:undefined}:null,previous=tableWriteQueues.get(id)||Promise.resolve();let write;write=previous.catch(()=>{}).then(()=>S('tables/'+id,value));tableWriteQueues.set(id,write);try{await write}finally{if(tableWriteQueues.get(id)===write)tableWriteQueues.delete(id)}}
 function syncPh(){Object.keys(TB).forEach(id=>{if(id[0]==='p'&&!TBL.find(x=>x.id===id))TBL.push({id,hall:'طلب هاتفي',no:TB[id].no||'',ty:TB[id].ty||'',ph:true})})}
 const _d7=draw;draw=function(){_d7();const t=curT&&TBL.find(x=>x.id===curT);if(t&&t.ph)$('#inum').textContent='— '+(t.ty||'طلب هاتفي')+': '+t.no};
 function holdBill(){if(!cart.length)return toast('الفاتورة فارغة');
@@ -594,6 +595,7 @@ const _dateW=W;W=async function(k){if(!cur||(cur.role!=='admin'&&!(cur.role==='c
 const _dateInvUI=invUI;invUI=async function(){if(!cur||!['admin','cashier'].includes(cur.role))return toast('عرض الفواتير للكاشير والمدير فقط');await ensureCurrentDay();return _dateInvUI()};
 const _dateInvDay=invDay;invDay=async function(){if(!cur||!['admin','cashier'].includes(cur.role))return toast('عرض الفواتير للكاشير والمدير فقط');if($('#idt')&&$('#idt').value===dstr())await ensureCurrentDay();return _dateInvDay()};
 const _datePay=pay;let payBusy=false;pay=async function(m){if(payBusy)return;payBusy=true;const bs=[...document.querySelectorAll('#inv button[onclick^="pay"]')];bs.forEach(b=>b.disabled=true);const e=$('#toast');e.textContent='جارٍ الحفظ…';e.style.display='block';try{await ensureCurrentDay();return await _datePay(m)}finally{payBusy=false;bs.forEach(b=>b.disabled=false)}};
+const _dateMixedPay=mixedPay;mixedPay=async function(){if(payBusy)return;payBusy=true;const b=document.querySelector('#w-mixed button[onclick="mixedPay()"]');if(b)b.disabled=true;const e=$('#toast');e.textContent='جارٍ الحفظ…';e.style.display='block';try{await ensureCurrentDay();return await _dateMixedPay()}finally{payBusy=false;if(b)b.disabled=false}};
 const _dateAddExp=addExp;addExp=async function(){await ensureCurrentDay();return _dateAddExp()};
 const _dateAddPur=addPur;addPur=async function(){await ensureCurrentDay();return _dateAddPur()};
 const _dateDelPur=delPur;delPur=async function(i){await ensureCurrentDay();return _dateDelPur(i)};
@@ -670,6 +672,7 @@ renderReceipt=eval('('+renderReceipt.toString().replace("x.fillText('الإجم�
     try{return await base(s)}finally{P.fillText=orig}
   };
 })();
-recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');const key=dstr(),ref=fs.collection('sales').doc(),cref=fs.doc('counters/invoice'),saved=await fs.runTransaction(async tx=>{const d=await tx.get(cref),n=(d.exists?Number(d.data().v):0)+1;if(!Number.isSafeInteger(n)||n<1)throw new Error('عداد الفواتير غير صالح');const sale={...s,no:String(n),uid:auth.currentUser.uid};tx.set(cref,{v:n});tx.set(ref,{v:{date:key,sale:JSON.parse(JSON.stringify(sale))}});return sale});Object.assign(s,saved);s._id=ref.id;today.s.push(s);todayKey=key};
+let saleWriteInProgress=false;
+recordSale=async function(s){if(!cur||!auth.currentUser)throw new Error('يلزم تسجيل الدخول');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت');if(saleWriteInProgress)throw new Error('يوجد دفع قيد الحفظ، انتظر قليلاً');saleWriteInProgress=true;try{const key=dstr(),ref=fs.collection('sales').doc(),cref=fs.doc('counters/invoice'),saved=await fs.runTransaction(async tx=>{const d=await tx.get(cref),n=(d.exists?Number(d.data().v):0)+1;if(!Number.isSafeInteger(n)||n<1)throw new Error('عداد الفواتير غير صالح');const sale={...s,no:String(n),uid:auth.currentUser.uid};tx.set(cref,{v:n});tx.set(ref,{v:{date:key,sale:JSON.parse(JSON.stringify(sale))}});return sale});Object.assign(s,saved);s._id=ref.id;today.s.push(s);todayKey=key}finally{saleWriteInProgress=false}};
 document.querySelector('header small').textContent+=' · v9';
 </script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.error('تعذر تسجيل التطبيق للتثبيت',e)))}</script></body></html>
