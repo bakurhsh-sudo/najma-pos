@@ -95,6 +95,17 @@ service cloud.firestore {
       allow read, write: if signedIn();
     }
 
+    match /public/{docId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    match /pubimg/{imgId} {
+      allow read: if true;
+      allow write: if signedIn()
+        && (request.method == 'delete' || request.resource.data.keys().hasOnly(['d']));
+    }
+
     match /{document=**} {
       allow read, write: if isAdmin();
     }

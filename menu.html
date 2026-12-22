@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c1511">
+<title>منيو نجمة دمشق</title>
+<style>
+:root{--bg:#1c1511;--sf:#2a1f18;--tx:#f6ecdc;--mu:#b9a68f;--gd:#d8a93b;--bd:#4a392b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+.hero{position:relative;height:300px;background:#000 url(img/damascus-alley.jpg) center/cover}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(28,21,17,.2),var(--bg))}
+.hero .t{position:absolute;z-index:1;bottom:18px;inset-inline:0;text-align:center;padding:0 12px}
+.hero h1{font-size:34px;color:var(--gd);text-shadow:0 2px 10px #000}
+.hero p{color:var(--tx);opacity:.9;margin-top:4px}
+.tb{display:inline-block;margin-top:10px;background:rgba(0,0,0,.55);border:1px solid var(--gd);color:var(--gd);border-radius:20px;padding:4px 16px;font-size:14px}
+.lang{position:absolute;z-index:2;top:12px;inset-inline-start:12px;background:rgba(0,0,0,.55);border:1px solid var(--gd);color:var(--gd);border-radius:18px;padding:5px 14px;font-size:14px;cursor:pointer}
+.stripe{height:10px;background:repeating-linear-gradient(90deg,#e8dcc4 0 22px,#2b2119 22px 44px)}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:16px;max-width:900px;margin:auto}
+.cat{position:relative;height:110px;border-radius:14px;overflow:hidden;cursor:pointer;border:1px solid var(--bd);background:var(--sf) center/cover}
+.cat:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.8),rgba(0,0,0,.1))}
+.cat b{position:absolute;z-index:1;inset-inline:8px;bottom:8px;font-size:17px}
+.band{height:150px;margin:8px 0;background:#000 center/cover;position:relative}
+.band:after{content:"";position:absolute;inset:0;background:linear-gradient(var(--bg),transparent 30%,transparent 70%,var(--bg))}
+section{max-width:900px;margin:auto;padding:6px 16px 10px}
+h2{color:var(--gd);font-size:24px;padding:14px 0 8px;border-bottom:1px solid var(--bd);margin-bottom:10px;scroll-margin-top:12px}
+.it{display:flex;gap:12px;align-items:center;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;margin-bottom:10px}
+.it .im{flex:0 0 84px;height:84px;border-radius:10px;background:#3a2c20 center/cover;display:flex;align-items:center;justify-content:center;color:var(--gd);font-size:30px;overflow:hidden}
+.it .im img{width:100%;height:100%;object-fit:cover}
+.it .n{flex:1;font-size:18px}
+.it .p{color:var(--gd);font-weight:700;white-space:nowrap;font-size:17px}
+.empty{text-align:center;color:var(--mu);padding:60px 20px}
+footer{margin-top:20px;height:200px;background:#000 url(img/damascus-courtyard.jpg) center/cover;position:relative;text-align:center}
+footer:before{content:"";position:absolute;inset:0;background:linear-gradient(var(--bg),rgba(28,21,17,.45))}
+footer span{position:relative;display:block;padding-top:90px;color:var(--gd);font-size:20px}
+</style>
+</head>
+<body>
+<div class="hero">
+<button class="lang" id="lg" onclick="tg()">EN</button>
+<div class="t"><h1 id="ti">نجمة دمشق</h1><p id="sb">أصالة المطبخ الشامي</p><span class="tb" id="tb" hidden></span></div>
+</div>
+<div class="stripe"></div>
+<div class="cats" id="cats"></div>
+<div id="list"><div class="empty" id="ld">...</div></div>
+<footer><span id="ft">أهلاً وسهلاً بكم في الشام</span></footer>
+<script src="./vendor/firebase/firebase-app-compat.js"></script>
+<script src="./vendor/firebase/firebase-app-check-compat.js"></script>
+<script src="./vendor/firebase/firebase-firestore-compat.js"></script>
+<script>
+const CFG={apiKey:"AIzaSyCGu2iuY0TsSPPx9mupSg7We21CmV0UWuk",authDomain:"cloud-pos-6a035.firebaseapp.com",projectId:"cloud-pos-6a035",storageBucket:"cloud-pos-6a035.firebasestorage.app",messagingSenderId:"452652717849",appId:"1:452652717849:web:d36019d18b10b0b4f5d788"};
+const HALLS={r:'صالة المطعم',f:'صالة العائلات'},HALLS_EN={r:'Restaurant hall',f:'Family hall'};
+const BANDS=['img/damascus-souq.jpg','img/damascus-courtyard.jpg','img/damascus-alley.jpg'];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let en=localStorage.getItem('mlang')==='en',data=null,db;
+const T=new URLSearchParams(location.search).get('t');
+function tbl(){const e=$('#tb');if(!T){e.hidden=true;return}const m=/^([a-z])(\d+)$/.exec(T);if(!m){e.hidden=true;return}e.hidden=false;e.textContent=en?`Table ${m[2]} · ${HALLS_EN[m[1]]||''}`:`طاولة ${m[2]} · ${HALLS[m[1]]||''}`}
+function tg(){en=!en;localStorage.setItem('mlang',en?'en':'ar');render()}
+function name(i){return en&&i.e?i.e:i.n}
+function render(){
+document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
+$('#lg').textContent=en?'عربي':'EN';$('#ti').textContent=en?'Najmat Dimashq':'نجمة دمشق';$('#sb').textContent=en?'Authentic Damascene cuisine':'أصالة المطبخ الشامي';$('#ft').textContent=en?'Welcome to Damascus':'أهلاً وسهلاً بكم في الشام';tbl();
+if(!data){return}
+const items=data.v||[],ci=data.ci||{},cats=[...new Set(items.map(i=>i.c))];
+if(!cats.length){$('#cats').innerHTML='';$('#list').innerHTML=`<div class="empty">${en?'Menu is not available yet':'المنيو غير متاح حالياً'}</div>`;return}
+$('#cats').innerHTML=cats.map((c,k)=>`<div class="cat" data-k="${k}" data-ck="${esc(ci[c]||'')}" onclick="go(${k})"><b>${esc(c)}</b></div>`).join('');
+$('#list').innerHTML=cats.map((c,k)=>`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c).map(i=>`<div class="it"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div></div>`).join('')}</section>`).join('');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'200px'});
+document.querySelectorAll('.im[data-v]:not([data-v=""])').forEach(e=>io.observe(e));
+document.querySelectorAll('.cat').forEach(e=>{const k=e.dataset.ck;if(k)io.observe(e)})}
+function go(k){const e=$('#s'+k);e&&e.scrollIntoView({behavior:'smooth'})}
+async function img(key,ver){const ck='mi:'+key+':'+ver;try{const c=localStorage.getItem(ck);if(c)return c}catch(e){}
+const s=await db.doc('pubimg/'+key).get();if(!s.exists)return null;const d=s.data().d;try{localStorage.setItem(ck,d)}catch(e){}return d}
+async function load(e){try{if(e.classList.contains('cat')){const k=e.dataset.ck,d=await img(k,k);if(d)e.style.backgroundImage=`url(${d})`;return}
+const d=await img(e.dataset.id,e.dataset.v);if(d)e.innerHTML=`<img alt="" src="${d}">`}catch(x){}}
+(async()=>{try{firebase.initializeApp(CFG);try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfF3E0uAAAAAD-aaZ7hXapGBdCed_Ptm4jR8DQw"),true)}catch(e){}
+db=firebase.firestore();const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render()}
+catch(e){$('#ld').textContent=en?'Could not load the menu':'تعذر تحميل المنيو'}})();
+tbl();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE = 'najma-pos-shell-v27';
+const CACHE = 'najma-pos-shell-v28';
 const SHELL = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './vendor/firebase/firebase-app-compat.js',
+  './vendor/qrcode.js',
   './vendor/firebase/firebase-app-check-compat.js',
   './vendor/firebase/firebase-auth-compat.js',
   './vendor/firebase/firebase-firestore-compat.js'
@@ -31,6 +32,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/menu.html')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
