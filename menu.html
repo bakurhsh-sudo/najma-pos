@@ -18,6 +18,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background
 .lang{position:absolute;z-index:2;top:12px;inset-inline-start:12px;background:rgba(0,0,0,.55);border:1px solid var(--gd);color:var(--gd);border-radius:18px;padding:5px 14px;font-size:14px;cursor:pointer}
 .stripe{height:10px;background:repeating-linear-gradient(90deg,#e8dcc4 0 22px,#2b2119 22px 44px)}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:16px;max-width:900px;margin:auto}
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#150f0b;border-bottom:2px solid var(--gd)}.tabs[hidden]{display:none}.tabs button{flex:0 0 auto;background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:18px;padding:7px 16px;font-size:16px;cursor:pointer}.tabs button.on{background:var(--gd);color:#1c1511;font-weight:700;border-color:var(--gd)}.cats[hidden]{display:none}
 .cat{position:relative;height:110px;border-radius:14px;overflow:hidden;cursor:pointer;border:1px solid var(--bd);background:var(--sf) center/cover}
 .cat:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.8),rgba(0,0,0,.1))}
 .cat b{position:absolute;z-index:1;inset-inline:8px;bottom:8px;font-size:17px}
@@ -48,6 +49,7 @@ body{padding-bottom:70px}
 <div class="t"><h1 id="ti">نجمة دمشق</h1><p id="sb">أصالة المطبخ الشامي</p><span class="tb" id="tb" hidden></span></div>
 </div>
 <div class="stripe"></div>
+<div class="tabs" id="tabs" hidden></div>
 <div class="cats" id="cats"></div>
 <div id="list"><div class="empty" id="ld">...</div></div>
 <div id="cb" hidden><span id="ct"></span><button id="cs" onclick="send()"></button></div><div id="st" hidden><div><p id="sm"></p><button id="sx" onclick="stClose()"></button></div></div>
@@ -60,7 +62,7 @@ const CFG={apiKey:"AIzaSyCGu2iuY0TsSPPx9mupSg7We21CmV0UWuk",authDomain:"cloud-po
 const HALLS={r:'صالة المطعم',f:'صالة العائلات'},HALLS_EN={r:'Restaurant hall',f:'Family hall'};
 const BANDS=['img/damascus-souq.jpg','img/damascus-courtyard.jpg','img/damascus-alley.jpg'];
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let C={},ITEMS=[],OID=null,unsubO=null,en=localStorage.getItem('mlang')==='en',data=null,db;
+let CUR=null,C={},ITEMS=[],OID=null,unsubO=null,en=localStorage.getItem('mlang')==='en',data=null,db;
 const T=new URLSearchParams(location.search).get('t');
 function tbl(){const e=$('#tb');if(!T){e.hidden=true;return}const m=/^([a-z])(\d+)$/.exec(T);if(!m){e.hidden=true;return}e.hidden=false;e.textContent=en?`Table ${m[2]} · ${HALLS_EN[m[1]]||''}`:`طاولة ${m[2]} · ${HALLS[m[1]]||''}`}
 function tg(){en=!en;localStorage.setItem('mlang',en?'en':'ar');render()}
@@ -71,8 +73,10 @@ $('#lg').textContent=en?'عربي':'EN';$('#ti').textContent=en?'Najmat Dimashq'
 if(!data){return}
 const items=ITEMS=data.v||[],ci=data.ci||{},cats=[...new Set(items.map(i=>i.c))];
 if(!cats.length){$('#cats').innerHTML='';$('#list').innerHTML=`<div class="empty">${en?'Menu is not available yet':'المنيو غير متاح حالياً'}</div>`;return}
+if(CUR!==null&&CUR>=cats.length)CUR=null;
+$('#cats').hidden=CUR!==null;$('#tabs').hidden=CUR===null;$('#tabs').innerHTML=`<button onclick="go(null)">${en?'🏠 All':'🏠 الأقسام'}</button>`+cats.map((c,k)=>`<button class="${k===CUR?'on':''}" onclick="go(${k})">${esc(c)}</button>`).join('');
 $('#cats').innerHTML=cats.map((c,k)=>`<div class="cat" data-k="${k}" data-ck="${esc(ci[c]||'')}" onclick="go(${k})"><b>${esc(c)}</b></div>`).join('');
-$('#list').innerHTML=cats.map((c,k)=>`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c).map(i=>`<div class="it"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div>${okT()?`<div class="qc"><button onclick="ch(${items.indexOf(i)},-1)">−</button><b data-q="${items.indexOf(i)}">${C[items.indexOf(i)]||0}</b><button onclick="ch(${items.indexOf(i)},1)">+</button></div>`:''}</div>`).join('')}</section>`).join('');
+$('#list').innerHTML=cats.map((c,k)=>CUR===k?`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c).map(i=>`<div class="it"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div>${okT()?`<div class="qc"><button onclick="ch(${items.indexOf(i)},-1)">−</button><b data-q="${items.indexOf(i)}">${C[items.indexOf(i)]||0}</b><button onclick="ch(${items.indexOf(i)},1)">+</button></div>`:''}</div>`).join('')}</section>`:'').join('');
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'200px'});
 document.querySelectorAll('.im[data-v]:not([data-v=""])').forEach(e=>io.observe(e));
 document.querySelectorAll('.cat').forEach(e=>{const k=e.dataset.ck;if(k)io.observe(e)})}
@@ -88,7 +92,7 @@ unsubO=db.collection('orders').doc(OID).onSnapshot(s=>{const d=s.data();if(!d){O
 if(d.st==='ok'){stShow(en?'Your order is accepted and being prepared. Enjoy!':'تمت الموافقة على طلبك وجاري تحضيره، بالهناء والشفاء',1);fin()}
 else if(d.st==='no'){stShow(en?'Sorry, your order was declined. Please call the waiter.':'عذراً، تعذر قبول الطلب، يرجى مناداة النادل',1);fin()}},()=>{})}
 function fin(){if(unsubO){unsubO();unsubO=null}OID=null;localStorage.removeItem('ord:'+T);render();bar()}
-function go(k){const e=$('#s'+k);e&&e.scrollIntoView({behavior:'smooth'})}
+function go(k){CUR=k;render();scrollTo({top:k===null?0:$('#tabs').offsetTop,behavior:'smooth'})}
 async function img(key,ver){const ck='mi:'+key+':'+ver;try{const c=localStorage.getItem(ck);if(c)return c}catch(e){}
 const s=await db.doc('pubimg/'+key).get();if(!s.exists)return null;const d=s.data().d;try{localStorage.setItem(ck,d)}catch(e){}return d}
 async function load(e){try{if(e.classList.contains('cat')){const k=e.dataset.ck,d=await img(k,k);if(d)e.style.backgroundImage=`url(${d})`;return}
