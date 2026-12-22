@@ -66,7 +66,12 @@ const BANDS=['img/damascus-souq.jpg','img/damascus-courtyard.jpg','img/damascus-
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ADM=false,CUR=null,C={},ITEMS=[],OID=null,unsubO=null,en=localStorage.getItem('mlang')==='en',data=null,db;
 const hm=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
-function catState(c){const a=((data||{}).ca||{})[c];if(!a)return null;if(a.x)return en?'Unavailable':'غير متاح حالياً';const f=hm(a.f),t=hm(a.t);if(f===null&&t===null)return null;const d=new Date(),n=d.getHours()*60+d.getMinutes();let ok=true;if(f!==null&&t!==null)ok=f<=t?n>=f&&n<t:n>=f||n<t;else if(f!==null)ok=n>=f;else ok=n<t;return ok?null:(f!==null?(en?'Opens at ':'يفتح الساعة ')+a.f:(en?'Closed':'مغلق حالياً'))}
+function catState(c){const a=((data||{}).ca||{})[c];if(!a)return null;const f=hm(a.f),t=hm(a.t),m=a.m,d=new Date(),n=d.getHours()*60+d.getMinutes(),mid=new Date().setHours(0,0,0,0),cl=en?'Closed':'مغلق حالياً',op=f!==null?(en?'Opens at ':'يفتح الساعة ')+a.f:cl;
+if(f===null&&t===null){if(m)return m.s==='c'?cl:null;return a.x?cl:null}
+let ok;if(f!==null&&t!==null)ok=f<=t?n>=f&&n<t:n>=f||n<t;else if(f!==null)ok=n>=f;else ok=n<t;
+if(m){if(m.s==='c'&&ok&&m.t>=(f!==null?mid+f*60000:mid))return cl;if(m.s==='o'&&!ok&&m.t>=mid)return null}
+else if(a.x)return cl;
+return ok?null:(f!==null&&n<f?op:cl)}
 const itemOff=i=>i.x?(en?'Sold out':'نفد'):catState(i.c);
 const T=new URLSearchParams(location.search).get('t');
 function tbl(){const e=$('#tb');if(!T){e.hidden=true;return}const m=/^([a-z])(\d+)$/.exec(T);if(!m){e.hidden=true;return}e.hidden=false;e.textContent=en?`Table ${m[2]} · ${HALLS_EN[m[1]]||''}`:`طاولة ${m[2]} · ${HALLS[m[1]]||''}`}
@@ -81,7 +86,7 @@ if(!cats.length){$('#cats').innerHTML='';$('#list').innerHTML=`<div class="empty
 if(CUR!==null&&CUR>=cats.length)CUR=null;
 $('#cats').hidden=CUR!==null;$('#tabs').hidden=CUR===null;$('#tabs').innerHTML=`<button onclick="go(null)">${en?'🏠 All':'🏠 الأقسام'}</button>`+cats.map((c,k)=>`<button class="${k===CUR?'on':''}" onclick="go(${k})">${esc(c)}</button>`).join('');
 $('#cats').innerHTML=cats.map((c,k)=>`<div class="cat${catState(c)?' cl':''}" data-k="${k}" data-ck="${esc(ci[c]||'')}" onclick="go(${k})"><b>${esc(c)}</b>${catState(c)?`<i>${esc(catState(c))}</i>`:''}</div>`).join('');
-$('#list').innerHTML=cats.map((c,k)=>CUR===k?`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c&&(ADM||!i.x)).map(i=>`<div class="it${(ADM?i.x:itemOff(i))?' off':''}"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div>${ADM?`<button class="avsw ${i.x?'off':'on'}" onclick="avT('${esc(i.id)}')">${i.x?'غير متوفر':'متوفر'}</button>`:itemOff(i)?`<div class="bd">${esc(itemOff(i))}</div>`:okT()?`<div class="qc"><button onclick="ch(${items.indexOf(i)},-1)">−</button><b data-q="${items.indexOf(i)}">${C[items.indexOf(i)]||0}</b><button onclick="ch(${items.indexOf(i)},1)">+</button></div>`:''}</div>`).join('')}</section>`:'').join('');
+$('#list').innerHTML=cats.map((c,k)=>CUR===k?`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${ADM?`<div class="row"><button class="avsw ${catState(c)?'off':'on'}" onclick="avC(${k})">${catState(c)?(en?'Section closed - tap to open':'القسم مغلق - اضغط لفتحه'):(en?'Section open - tap to close':'القسم مفتوح - اضغط لإغلاقه')}</button></div>`:''}${items.filter(i=>i.c===c&&(ADM||!i.x)).map(i=>`<div class="it${(ADM?i.x:itemOff(i))?' off':''}"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div>${ADM?`<button class="avsw ${i.x?'off':'on'}" onclick="avT('${esc(i.id)}')">${i.x?'غير متوفر':'متوفر'}</button>`:itemOff(i)?`<div class="bd">${esc(itemOff(i))}</div>`:okT()?`<div class="qc"><button onclick="ch(${items.indexOf(i)},-1)">−</button><b data-q="${items.indexOf(i)}">${C[items.indexOf(i)]||0}</b><button onclick="ch(${items.indexOf(i)},1)">+</button></div>`:''}</div>`).join('')}</section>`:'').join('');
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'200px'});
 document.querySelectorAll('.im[data-v]:not([data-v=""])').forEach(e=>io.observe(e));
 document.querySelectorAll('.cat').forEach(e=>{const k=e.dataset.ck;if(k)io.observe(e)})}
@@ -99,6 +104,8 @@ else if(d.st==='no'){stShow(en?'Sorry, your order was declined. Please call the 
 function fin(){if(unsubO){unsubO();unsubO=null}OID=null;localStorage.removeItem('ord:'+T);render();bar()}
 async function avT(id){const i=ITEMS.find(x=>x.id===id);if(!i)return;const nx=!i.x;if(nx)i.x=1;else delete i.x;render();
 try{for(const p of['pos/menu','public/menu'])await db.runTransaction(async t=>{const ref=db.doc(p),r=await t.get(ref);if(!r.exists)return;const v=r.data().v||[],k=v.find(x=>x.id===id);if(!k)return;if(nx)k.x=1;else delete k.x;t.update(ref,{v})})}catch(e){if(nx)delete i.x;else i.x=1;render();alert('تعذر الحفظ')}}
+async function avC(k){const c=[...new Set(ITEMS.filter(i=>ADM||!i.x).map(i=>i.c))][k],a=((data.ca=data.ca||{})[c]=data.ca[c]||{}),m={s:catState(c)?'o':'c',t:Date.now()};a.m=m;delete a.x;render();
+try{await db.runTransaction(async t=>{const ref=db.doc('public/menu'),r=await t.get(ref),ca=r.exists&&r.data().ca||{};ca[c]={...(ca[c]||{}),m};delete ca[c].x;t.set(ref,{ca},{merge:true})})}catch(e){alert('تعذر الحفظ')}}
 function go(k){CUR=k;render();scrollTo({top:k===null?0:$('#tabs').offsetTop,behavior:'smooth'})}
 async function img(key,ver){const ck='mi:'+key+':'+ver;try{const c=localStorage.getItem(ck);if(c)return c}catch(e){}
 const s=await db.doc('pubimg/'+key).get();if(!s.exists)return null;const d=s.data().d;try{localStorage.setItem(ck,d)}catch(e){}return d}
