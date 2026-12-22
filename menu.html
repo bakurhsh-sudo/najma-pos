@@ -48,7 +48,7 @@ body{padding-bottom:70px}
 <button class="lang" id="lg" onclick="tg()">EN</button>
 <div class="t"><h1 id="ti">نجمة دمشق</h1><p id="sb">أصالة المطبخ الشامي</p><span class="tb" id="tb" hidden></span></div>
 </div>
-<div class="adm" id="adm" hidden>وضع المدير: اضغط الزر الأخضر/الأحمر لتبديل توفر الصنف</div>
+<div class="adm" id="adm" hidden>وضع الموظفين: اضغط الزر الأخضر/الأحمر لتبديل توفر الصنف</div>
 <div class="stripe"></div>
 <div class="tabs" id="tabs" hidden></div>
 <div class="cats" id="cats"></div>
@@ -112,7 +112,7 @@ const s=await db.doc('pubimg/'+key).get();if(!s.exists)return null;const d=s.dat
 async function load(e){try{if(e.classList.contains('cat')){const k=e.dataset.ck,d=await img(k,k);if(d)e.style.backgroundImage=`url(${d})`;return}
 const d=await img(e.dataset.id,e.dataset.v);if(d)e.innerHTML=`<img alt="" src="${d}">`}catch(x){}}
 (async()=>{try{firebase.initializeApp(CFG);try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfF3E0uAAAAAD-aaZ7hXapGBdCed_Ptm4jR8DQw"),true)}catch(e){}
-db=firebase.firestore();try{firebase.auth().onAuthStateChanged(u=>{ADM=!!(u&&u.email&&u.email.toLowerCase()==='bakur.hsh@gmail.com');const b=$('#adm');if(b)b.hidden=!ADM;render()})}catch(e){}const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render();try{const o=localStorage.getItem('ord:'+T);if(o&&okT()){OID=o;watch()}}catch(e){}}
+db=firebase.firestore();try{firebase.auth().onAuthStateChanged(u=>{ADM=!!(u&&u.email);const b=$('#adm');if(b)b.hidden=!ADM;render()})}catch(e){}const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render();try{const o=localStorage.getItem('ord:'+T);if(o&&okT()){OID=o;watch()}}catch(e){}}
 catch(e){$('#ld').textContent=en?'Could not load the menu':'تعذر تحميل المنيو'}})();
 tbl();
 </script>
