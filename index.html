@@ -112,7 +112,10 @@ let NEWO=[],unsubO=null,ordTimer=null,ordSeen=new Set();
 const tName=id=>{const t=TBL.find(x=>x.id===id);return t?t.hall+' - طاولة '+t.no:id};
 let SND='beep',unsubSnd=null;
 const SNDS={beep:['بيب كلاسيكي',[[880,0,.6]]],bell:['جرس',[[1318,0,.3],[1760,.25,.5]]],ding:['دينغ دونغ',[[988,0,.35],[740,.35,.5]]],alarm:['إنذار',[[800,0,.15],[1000,.2,.15],[800,.4,.15],[1000,.6,.15]]],soft:['هادئ',[[523,0,.25],[659,.2,.25],[784,.4,.4]]]};
-function playSnd(k){try{const a=new(window.AudioContext||window.webkitAudioContext)();(SNDS[k]||SNDS.beep)[1].forEach(([f,t,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(1,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+d);o.start(a.currentTime+t);o.stop(a.currentTime+t+d)})}catch(e){}}
+let AC=null;
+function acx(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}return AC}
+['touchstart','pointerdown','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{try{const a=acx();a&&a.state!=='running'&&a.resume()}catch(e){}},{passive:true}));
+function playSnd(k){try{const a=acx();if(!a)return;const go=()=>{const m=a.createGain();m.gain.value=1;const c=a.createDynamicsCompressor();m.connect(c);c.connect(a.destination);(SNDS[k]||SNDS.beep)[1].forEach(([f,t,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(m);const s0=a.currentTime+t;g.gain.setValueAtTime(1,s0);g.gain.exponentialRampToValueAtTime(.001,s0+d);o.start(s0);o.stop(s0+d)})};a.state==='running'?go():a.resume().then(go,()=>{})}catch(e){}}
 function ordBeep(){playSnd(SND);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 function sndUI(){if(!cur||cur.role!=='admin')return toast('للمدير فقط');win('snd','نغمة التنبيه',`<p style="font-size:13px">اختر نغمة تنبيه الطلبات لجميع الكاشير</p>${Object.keys(SNDS).map(k=>`<div class="row"><label style="flex:1"><input type="radio" name="snd" style="width:auto" value="${k}" ${SND===k?'checked':''} onchange="sndSet('${k}')"> ${SNDS[k][0]}</label><button onclick="playSnd('${k}')">▶ تجربة</button></div>`).join('')}`)}
 async function sndSet(k){SND=k;try{await fs.doc('public/alert').set({v:k});toast('تم حفظ النغمة')}catch(e){toast('تعذر الحفظ')}}
