@@ -74,12 +74,12 @@ function render(){
 document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
 $('#lg').textContent=en?'عربي':'EN';$('#ti').textContent=en?'Najmat Dimashq':'نجمة دمشق';$('#sb').textContent=en?'Authentic Damascene cuisine':'أصالة المطبخ الشامي';$('#ft').textContent=en?'Welcome to Damascus':'أهلاً وسهلاً بكم في الشام';tbl();
 if(!data){return}
-const items=ITEMS=data.v||[],ci=data.ci||{},cats=[...new Set(items.map(i=>i.c))];
+const items=ITEMS=data.v||[],ci=data.ci||{},cats=[...new Set(items.filter(i=>!i.x).map(i=>i.c))];
 if(!cats.length){$('#cats').innerHTML='';$('#list').innerHTML=`<div class="empty">${en?'Menu is not available yet':'المنيو غير متاح حالياً'}</div>`;return}
 if(CUR!==null&&CUR>=cats.length)CUR=null;
 $('#cats').hidden=CUR!==null;$('#tabs').hidden=CUR===null;$('#tabs').innerHTML=`<button onclick="go(null)">${en?'🏠 All':'🏠 الأقسام'}</button>`+cats.map((c,k)=>`<button class="${k===CUR?'on':''}" onclick="go(${k})">${esc(c)}</button>`).join('');
 $('#cats').innerHTML=cats.map((c,k)=>`<div class="cat${catState(c)?' cl':''}" data-k="${k}" data-ck="${esc(ci[c]||'')}" onclick="go(${k})"><b>${esc(c)}</b>${catState(c)?`<i>${esc(catState(c))}</i>`:''}</div>`).join('');
-$('#list').innerHTML=cats.map((c,k)=>CUR===k?`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c).map(i=>`<div class="it${itemOff(i)?' off':''}"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div>${itemOff(i)?`<div class="bd">${esc(itemOff(i))}</div>`:okT()?`<div class="qc"><button onclick="ch(${items.indexOf(i)},-1)">−</button><b data-q="${items.indexOf(i)}">${C[items.indexOf(i)]||0}</b><button onclick="ch(${items.indexOf(i)},1)">+</button></div>`:''}</div>`).join('')}</section>`:'').join('');
+$('#list').innerHTML=cats.map((c,k)=>CUR===k?`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c&&!i.x).map(i=>`<div class="it${itemOff(i)?' off':''}"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div>${itemOff(i)?`<div class="bd">${esc(itemOff(i))}</div>`:okT()?`<div class="qc"><button onclick="ch(${items.indexOf(i)},-1)">−</button><b data-q="${items.indexOf(i)}">${C[items.indexOf(i)]||0}</b><button onclick="ch(${items.indexOf(i)},1)">+</button></div>`:''}</div>`).join('')}</section>`:'').join('');
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'200px'});
 document.querySelectorAll('.im[data-v]:not([data-v=""])').forEach(e=>io.observe(e));
 document.querySelectorAll('.cat').forEach(e=>{const k=e.dataset.ck;if(k)io.observe(e)})}
