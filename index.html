@@ -90,7 +90,7 @@ let editOn=false,db=null,M=[],U=[],day={s:[],e:[]},cur=null,cart=[],cat='الك�
 const CFG={apiKey:"AIzaSyCGu2iuY0TsSPPx9mupSg7We21CmV0UWuk",authDomain:"cloud-pos-6a035.firebaseapp.com",projectId:"cloud-pos-6a035",storageBucket:"cloud-pos-6a035.firebasestorage.app",messagingSenderId:"452652717849",appId:"1:452652717849:web:d36019d18b10b0b4f5d788"};
 const ADMINS=['bakur.hsh@gmail.com'];let auth,fs;
 async function G(path,def){const s=await fs.doc(path).get();return s.exists?s.data().v:def}
-let CI=null,CA={},pendImg=null;
+let CI=null,CA={},pendImg=null,avOn=false;
 function chash(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'c'+h.toString(36)}
 async function pubSync(v){try{if(CI===null){try{const s=await fs.doc('public/menu').get();CI=s.exists&&s.data().ci||{};CA=s.exists&&s.data().ca||{}}catch(e){CI={}}}
 await fs.doc('public/menu').set({v:(v||M).map(i=>{const o={id:i.id,c:i.c,n:i.n,e:i.e||'',p:i.p};if(i.im)o.im=i.im;if(i.x)o.x=1;return o}),ci:CI,ca:CA})}catch(e){}}
@@ -104,7 +104,7 @@ function catImg(k){imgPick(async d=>{const c=catList()[k],old=CI[c],key=chash(c)
 async function catImgDel(k){const c=catList()[k],old=CI[c];if(!old)return;delete CI[c];fs.doc('pubimg/'+old).delete().catch(()=>{});await pubSync(M);pubUI()}
 async function availUI(){await pubSync(M);const cs=catList();win('av','التحكم بالمنيو',`<style>.avsw{min-width:96px;border:0;border-radius:20px;padding:8px 14px;font-weight:700;color:#fff}.avsw.on{background:#1f9d4c}.avsw.off{background:#d4351c}</style><p style="font-size:12px;color:var(--mu)">لكل قسم: وقت الفتح والإغلاق (اتركهما فارغين ليظهر دائماً)، أو أغلقه يدوياً. وبجانب كل صنف زر: أخضر «متوفر» وأحمر «غير متوفر» (يختفي الصنف من منيو الزبائن). اضغطه للتبديل.</p>${cs.map((c,k)=>{const a=CA[c]||{};return`<div class="ps-layout"><b>${esc(c)}</b><div class="row"><label>من <input type="time" id="af${k}" value="${a.f||''}" onchange="caSet(${k})"></label><label>إلى <input type="time" id="at${k}" value="${a.t||''}" onchange="caSet(${k})"></label><label><input type="checkbox" id="ax${k}" style="width:auto" ${a.x?'checked':''} onchange="caSet(${k})"> مغلق الآن</label></div>${M.filter(i=>i.c===c).map(i=>`<div class="row"><span style="flex:1">${esc(i.n)}</span><button class="avsw ${i.x?'off':'on'}" onclick="itemX('${esc(i.id)}')">${i.x?'غير متوفر':'متوفر'}</button></div>`).join('')}</div>`}).join('')}`)}
 async function caSet(k){const c=catList()[k],f=$('#af'+k).value,t=$('#at'+k).value,x=$('#ax'+k).checked;if(f||t||x)CA[c]={f,t,x:x?1:0};else delete CA[c];await pubSync(M);toast('تم الحفظ')}
-async function itemX(id){const i=M.find(x=>x.id===id);if(!i)return;if(i.x)delete i.x;else i.x=1;await S('pos/menu',M);const sc=$('#w-av .wb').scrollTop;availUI();$('#w-av .wb').scrollTop=sc}
+async function itemX(id){const i=M.find(x=>x.id===id);if(!i)return;if(i.x)delete i.x;else i.x=1;draw();await S('pos/menu',M);const w=$('#w-av .wb');if(w){const sc=w.scrollTop;await availUI();$('#w-av .wb').scrollTop=sc}}
 const pubBase=()=>new URL('menu.html',location.href).href;
 function qrSvg(u,s){const q=qrcode(0,'M');q.addData(u);q.make();return q.createSvgTag(s||4,2)}
 async function pubUI(){await pubSync(M);const cs=catList();
@@ -151,12 +151,12 @@ async function loadDay(){const k=dstr();today=cur.role==='admin'?await dayOf(k):
 const saveToday=()=>cur&&cur.role==='admin'?S('days/'+dstr(),{...today,s:today.s.filter(s=>!s._id),p:today.p.filter(p=>!p._id)}):Promise.resolve();
 let purDate=dstr(),purRows=[],purEdit=null;
 async function purchasesOf(d){let legacy=[];if(cur.role==='admin'){const day=await G('days/'+d,{p:[]});legacy=day.p||[];await Promise.all(legacy.map(async(p,i)=>{const ref=fs.doc('purchases/legacy-'+d+'-'+i),old=await ref.get();if(!old.exists)await ref.set({v:{date:d,purchase:p,legacyIndex:i}})}))}const ss=await fs.collection('purchases').where('v.date','==',d).get(),rows=ss.docs.map(doc=>{const v=doc.data().v;return{...v.purchase,_id:doc.id,_legacyIndex:v.legacyIndex,_deleted:v.deleted||false}}),migrated=new Set(rows.map(p=>p._legacyIndex).filter(Number.isInteger));return legacy.map((p,i)=>({...p,_legacyIndex:i})).filter(p=>!migrated.has(p._legacyIndex)).concat(rows.filter(p=>!p._deleted))}
-function draw(){const cs=['الكل',...new Set(M.map(i=>i.c))];$('#cats').innerHTML=`<button class="g" onclick="newItem()">＋ إضافة صنف</button><button class="${editOn?'p':''}" onclick="editOn=!editOn;draw()">✎ تعديل الأصناف${editOn?' (مفعّل)':''}</button>`+cs.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+function draw(){const cs=['الكل',...new Set(M.map(i=>i.c))];$('#cats').innerHTML=`<button class="g" onclick="newItem()">＋ إضافة صنف</button><button class="${editOn?'p':''}" onclick="editOn=!editOn;draw()">✎ تعديل الأصناف${editOn?' (مفعّل)':''}</button>${cur&&cur.role==='admin'?`<button class="${avOn?'p':''}" onclick="avOn=!avOn;draw()">🍽 توفر الأصناف${avOn?' (مفعّل)':''}</button>`:''}`+cs.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.c){cat=b.dataset.c;draw()}};
-$('#grid').innerHTML=M.filter(i=>cat==='الكل'||i.c===cat).map(i=>`<button class="it" data-i="${i.id}">${esc(dn(i))}<small>${Q(i.p)}</small></button>`).join('');
+$('#grid').innerHTML=M.filter(i=>cat==='الكل'||i.c===cat).map(i=>`<button class="it" data-i="${i.id}"${avOn?` style="background:${i.x?'#d4351c':'#1f9d4c'};color:#fff"`:i.x?' style="background:#d4351c;color:#fff;opacity:.7"':''}>${esc(dn(i))}<small>${Q(i.p)}</small></button>`).join('');
 let t;const g=$('#grid');const st=e=>{const b=e.target.closest('.it');if(!b)return;t=setTimeout(()=>{t=0;b.dataset.l=1;editItem(b.dataset.i)},600)};const en=()=>clearTimeout(t);
 g.onpointerdown=st;g.onpointerup=g.onpointerleave=g.onpointercancel=en;g.oncontextmenu=e=>e.preventDefault();
-g.onclick=e=>{const b=e.target.closest('.it');if(!b)return;if(b.dataset.l){delete b.dataset.l;return}if(editOn)return editItem(b.dataset.i);add(b.dataset.i)};
+g.onclick=e=>{const b=e.target.closest('.it');if(!b)return;if(b.dataset.l){delete b.dataset.l;return}if(avOn)return itemX(b.dataset.i);if(editOn)return editItem(b.dataset.i);add(b.dataset.i)};
 $('#inum').textContent='#'+(today.s.length+1);lines()}
 function add(id){const i=M.find(x=>x.id===id),l=cart.find(x=>x.id===id);l?l.q++:cart.push({id,n:i.n,e:eOf(i),p:i.p,q:1});lines()}
 const total=()=>cart.reduce((a,l)=>a+l.p*l.q,0);
