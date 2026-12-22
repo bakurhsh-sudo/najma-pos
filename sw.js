@@ -1,4 +1,4 @@
-const CACHE = 'najma-pos-shell-v26';
+const CACHE = 'najma-pos-shell-v27';
 const SHELL = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './vendor/firebase/firebase-app-compat.js',
+  './vendor/firebase/firebase-app-check-compat.js',
   './vendor/firebase/firebase-auth-compat.js',
   './vendor/firebase/firebase-firestore-compat.js'
 ];

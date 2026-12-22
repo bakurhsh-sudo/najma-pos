@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#b3261e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="./icons/icon-192.png"><title>مطعم نجمة دمشق - كاشير</title>
-<script src="./vendor/firebase/firebase-app-compat.js"></script><script src="./vendor/firebase/firebase-auth-compat.js"></script><script src="./vendor/firebase/firebase-firestore-compat.js"></script>
+<script src="./vendor/firebase/firebase-app-compat.js"></script><script src="./vendor/firebase/firebase-app-check-compat.js"></script><script src="./vendor/firebase/firebase-auth-compat.js"></script><script src="./vendor/firebase/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#faf6f0;--sf:#fff;--tx:#2b1d14;--mu:#7a6a5d;--pr:#b3261e;--gd:#c9962b;--bd:#e5dccf;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1511;--sf:#2a201a;--tx:#f3e9de;--mu:#b5a597;--bd:#4a3b31;color-scheme:dark}}
@@ -208,7 +208,7 @@ document.querySelector('#inv #cash').insertAdjacentHTML('beforebegin','<div clas
 document.querySelector('#inv button[onclick^="cart=[]"]').setAttribute('onclick','clearCart()');
 TR.push(['الطاولات','Tables'],['إرسال للمطبخ','Send to kitchen'],['صالة المطعم','Restaurant hall'],['صالة العائلات','Family hall'],['فارغة','Free'],['طاولة','Table'],['بيع مباشر بدون طاولة','Counter sale']);TR.sort((a,b)=>b[0].length-a[0].length);
 async function init(){if(typeof firebase==='undefined'||!firebase.initializeApp){cur=null;cart=[];loginUI();$('#le').textContent='تعذر تحميل خدمة الدخول السحابية';return}
-try{firebase.initializeApp(CFG);auth=firebase.auth();fs=firebase.firestore()}catch(e){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات';return}
+try{firebase.initializeApp(CFG);try{if(firebase.appCheck)firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfF3E0uAAAAAD-aaZ7hXapGBdCed_Ptm4jR8DQw"),true)}catch(e){console.warn("AppCheck",e)}auth=firebase.auth();fs=firebase.firestore()}catch(e){loginUI();$('#le').textContent='تعذر الاتصال بقاعدة البيانات';return}
 auth.onAuthStateChanged(async u=>{if(unsub){unsub();unsub=null}if(!u){if(cur){cur=null;location.reload();return}cur=null;cart=[];curT=null;loginUI();return}
 try{M=await G('pos/menu',null);if(!M){M=DEF;await S('pos/menu',M)}M=M.map(i=>i.e!==undefined?i:{...i,e:''});
 const em=u.email.toLowerCase(),lp=em.split('@')[0];cur={u:lp,role:ADMINS.includes(em)?'admin':(/^waiter/.test(lp)?'waiter':'cashier')};
