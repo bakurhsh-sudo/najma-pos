@@ -41,6 +41,7 @@ footer span{position:relative;display:block;padding-top:90px;color:var(--gd);fon
 #st{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:22px}
 #st[hidden]{display:none}#st div{background:var(--sf);border:1px solid var(--gd);border-radius:16px;padding:24px;max-width:340px}#st button{margin-top:14px;background:var(--gd);border:0;border-radius:10px;padding:10px 20px;font-size:17px;font-weight:700}
 body{padding-bottom:70px}
+#mu{position:fixed;left:12px;bottom:84px;z-index:8;width:44px;height:44px;border-radius:50%;border:1px solid var(--gd);background:rgba(21,15,11,.85);color:var(--gd);font-size:20px}#mu.off{opacity:.55}
 </style>
 </head>
 <body>
@@ -54,6 +55,7 @@ body{padding-bottom:70px}
 <div class="cats" id="cats"></div>
 <div id="list"><div class="empty" id="ld">...</div></div>
 <div id="cb" hidden><span id="ct"></span><button id="cs" onclick="send()"></button></div><div id="st" hidden><div><p id="sm"></p><button id="sx" onclick="stClose()"></button></div></div>
+<button id="mu" onclick="muTog()" aria-label="music">🎵</button>
 <footer><span id="ft">أهلاً وسهلاً بكم في الشام</span></footer>
 <script src="./vendor/firebase/firebase-app-compat.js"></script>
 <script src="./vendor/firebase/firebase-app-check-compat.js"></script>
@@ -115,6 +117,17 @@ const d=await img(e.dataset.id,e.dataset.v);if(d)e.innerHTML=`<img alt="" src="$
 db=firebase.firestore();try{firebase.auth().onAuthStateChanged(u=>{ADM=!!(u&&u.email);const b=$('#adm');if(b)b.hidden=!ADM;render()})}catch(e){}const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render();try{const o=localStorage.getItem('ord:'+T);if(o&&okT()){OID=o;watch()}}catch(e){}}
 catch(e){$('#ld').textContent=en?'Could not load the menu':'تعذر تحميل المنيو'}})();
 tbl();
+// موسيقى عود هادئة بمقام الحجاز (لحن أصلي مولّد بالمتصفح)
+const MU={on:localStorage.getItem('mmusic')!=='off',ctx:null,bufs:{},run:false,tm:0};
+const N={D2:73.42,D3:146.83,Eb3:155.56,Fs3:185,G3:196,A3:220,Bb3:233.08,C4:261.63,D4:293.66,Eb4:311.13};
+const PH=[['D4',1],['C4',.5],['Bb3',.5],['A3',1],['Fs3',.5],['G3',.5],['A3',1.5],['Bb3',.5],['A3',1],['G3',.5],['Fs3',.5],['Eb3',1],['Fs3',.5],['G3',.5],['A3',1],['G3',.5],['Fs3',.5],['Eb3',1],['D3',2],['D3',.5],['Eb3',.5],['Fs3',1],['G3',1],['A3',.5],['Bb3',.5],['C4',1],['Bb3',.5],['A3',.5],['G3',1],['Fs3',.5],['Eb3',.5],['D3',3],['',1]];
+function muBuf(f){if(MU.bufs[f])return MU.bufs[f];const a=MU.ctx,sr=a.sampleRate,len=Math.floor(sr*3.2),b=a.createBuffer(1,len,sr),d=b.getChannelData(0),n=Math.round(sr/f),w=new Float32Array(n);for(let i=0;i<n;i++)w[i]=Math.random()*2-1;let p=0;for(let i=0;i<len;i++){const q=(p+1)%n;d[i]=w[p];w[p]=(w[p]+w[q])*.4985;p=q}let m=0;for(let i=0;i<len;i++)m=Math.max(m,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]=d[i]/m*(1-i/len);return MU.bufs[f]=b}
+function muNote(f,t,g){const a=MU.ctx,s=a.createBufferSource(),v=a.createGain(),lp=a.createBiquadFilter();s.buffer=muBuf(f);lp.type='lowpass';lp.frequency.value=1800;v.gain.value=g;s.connect(lp);lp.connect(v);v.connect(a.destination);s.start(t)}
+function muPlay(){if(!MU.on||MU.run||!MU.ctx)return;MU.run=true;let t=MU.ctx.currentTime+.2;const loop=()=>{if(!MU.on){MU.run=false;return}const a=MU.ctx,bt=.62;muNote(N.D2,t,.1);PH.forEach(([n,b])=>{if(n)muNote(N[n],t,.16);t+=b*bt});MU.tm=setTimeout(loop,Math.max(500,(t-a.currentTime-1)*1000))};loop()}
+function muStart(){try{if(!MU.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;MU.ctx=new C()}MU.ctx.resume().then(muPlay)}catch(e){}}
+function muTog(){MU.on=!MU.on;localStorage.setItem('mmusic',MU.on?'on':'off');$('#mu').classList.toggle('off',!MU.on);if(MU.on)muStart();else{clearTimeout(MU.tm);MU.run=false;try{MU.ctx&&MU.ctx.close()}catch(e){}MU.ctx=null;MU.bufs={}}}
+$('#mu').classList.toggle('off',!MU.on);
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,function f(e){if(e.target.closest&&e.target.closest('#mu'))return;document.removeEventListener(ev,f);if(MU.on)muStart()},{passive:true}));
 </script>
 </body>
 </html>
