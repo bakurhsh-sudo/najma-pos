@@ -34,6 +34,12 @@ h2{color:var(--gd);font-size:24px;padding:14px 0 8px;border-bottom:1px solid var
 footer{margin-top:20px;height:200px;background:#000 url(img/damascus-courtyard.jpg) center/cover;position:relative;text-align:center}
 footer:before{content:"";position:absolute;inset:0;background:linear-gradient(var(--bg),rgba(28,21,17,.45))}
 footer span{position:relative;display:block;padding-top:90px;color:var(--gd);font-size:20px}
+#cb{position:fixed;left:0;right:0;bottom:0;background:#150f0b;border-top:2px solid var(--gd);padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:9}
+#cb[hidden]{display:none}#cb span{flex:1;font-size:17px}#cb button,.qc button{background:var(--gd);color:#1c1511;border:0;border-radius:10px;font-weight:700;font-size:18px;padding:8px 16px}
+.qc{display:flex;align-items:center;gap:8px}.qc button{width:36px;height:36px;padding:0}.qc b{min-width:18px;text-align:center}
+#st{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:22px}
+#st[hidden]{display:none}#st div{background:var(--sf);border:1px solid var(--gd);border-radius:16px;padding:24px;max-width:340px}#st button{margin-top:14px;background:var(--gd);border:0;border-radius:10px;padding:10px 20px;font-size:17px;font-weight:700}
+body{padding-bottom:70px}
 </style>
 </head>
 <body>
@@ -44,6 +50,7 @@ footer span{position:relative;display:block;padding-top:90px;color:var(--gd);fon
 <div class="stripe"></div>
 <div class="cats" id="cats"></div>
 <div id="list"><div class="empty" id="ld">...</div></div>
+<div id="cb" hidden><span id="ct"></span><button id="cs" onclick="send()"></button></div><div id="st" hidden><div><p id="sm"></p><button id="sx" onclick="stClose()"></button></div></div>
 <footer><span id="ft">أهلاً وسهلاً بكم في الشام</span></footer>
 <script src="./vendor/firebase/firebase-app-compat.js"></script>
 <script src="./vendor/firebase/firebase-app-check-compat.js"></script>
@@ -53,7 +60,7 @@ const CFG={apiKey:"AIzaSyCGu2iuY0TsSPPx9mupSg7We21CmV0UWuk",authDomain:"cloud-po
 const HALLS={r:'صالة المطعم',f:'صالة العائلات'},HALLS_EN={r:'Restaurant hall',f:'Family hall'};
 const BANDS=['img/damascus-souq.jpg','img/damascus-courtyard.jpg','img/damascus-alley.jpg'];
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let en=localStorage.getItem('mlang')==='en',data=null,db;
+let C={},ITEMS=[],OID=null,unsubO=null,en=localStorage.getItem('mlang')==='en',data=null,db;
 const T=new URLSearchParams(location.search).get('t');
 function tbl(){const e=$('#tb');if(!T){e.hidden=true;return}const m=/^([a-z])(\d+)$/.exec(T);if(!m){e.hidden=true;return}e.hidden=false;e.textContent=en?`Table ${m[2]} · ${HALLS_EN[m[1]]||''}`:`طاولة ${m[2]} · ${HALLS[m[1]]||''}`}
 function tg(){en=!en;localStorage.setItem('mlang',en?'en':'ar');render()}
@@ -62,20 +69,32 @@ function render(){
 document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
 $('#lg').textContent=en?'عربي':'EN';$('#ti').textContent=en?'Najmat Dimashq':'نجمة دمشق';$('#sb').textContent=en?'Authentic Damascene cuisine':'أصالة المطبخ الشامي';$('#ft').textContent=en?'Welcome to Damascus':'أهلاً وسهلاً بكم في الشام';tbl();
 if(!data){return}
-const items=data.v||[],ci=data.ci||{},cats=[...new Set(items.map(i=>i.c))];
+const items=ITEMS=data.v||[],ci=data.ci||{},cats=[...new Set(items.map(i=>i.c))];
 if(!cats.length){$('#cats').innerHTML='';$('#list').innerHTML=`<div class="empty">${en?'Menu is not available yet':'المنيو غير متاح حالياً'}</div>`;return}
 $('#cats').innerHTML=cats.map((c,k)=>`<div class="cat" data-k="${k}" data-ck="${esc(ci[c]||'')}" onclick="go(${k})"><b>${esc(c)}</b></div>`).join('');
-$('#list').innerHTML=cats.map((c,k)=>`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c).map(i=>`<div class="it"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div></div>`).join('')}</section>`).join('');
+$('#list').innerHTML=cats.map((c,k)=>`<div class="band" style="background-image:url(${BANDS[k%BANDS.length]})"></div><section id="s${k}"><h2>${esc(c)}</h2>${items.filter(i=>i.c===c).map(i=>`<div class="it"><div class="im" data-id="${esc(i.id)}" data-v="${i.im||''}">${i.im?'':'✦'}</div><div class="n">${esc(name(i))}</div><div class="p">${i.p}</div>${okT()?`<div class="qc"><button onclick="ch(${items.indexOf(i)},-1)">−</button><b data-q="${items.indexOf(i)}">${C[items.indexOf(i)]||0}</b><button onclick="ch(${items.indexOf(i)},1)">+</button></div>`:''}</div>`).join('')}</section>`).join('');
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);load(e.target)}}),{rootMargin:'200px'});
 document.querySelectorAll('.im[data-v]:not([data-v=""])').forEach(e=>io.observe(e));
 document.querySelectorAll('.cat').forEach(e=>{const k=e.dataset.ck;if(k)io.observe(e)})}
+const okT=()=>/^[a-z]\d+$/.test(T||'');
+function ch(j,d){const q=Math.max(0,Math.min(20,(C[j]||0)+d));q?C[j]=q:delete C[j];const e=document.querySelector(`[data-q="${j}"]`);if(e)e.textContent=q;bar()}
+function bar(){const n=Object.values(C).reduce((a,b)=>a+b,0),t=Object.keys(C).reduce((a,j)=>a+C[j]*ITEMS[j].p,0);$('#cb').hidden=!n||!!OID;$('#ct').textContent=(en?'Items: ':'الأصناف: ')+n+(en?'  Total: ':'  المجموع: ')+t;$('#cs').textContent=en?'Send order':'إرسال الطلب'}
+function stShow(m,btn){$('#st').hidden=false;$('#sm').textContent=m;$('#sx').hidden=!btn;$('#sx').textContent=en?'OK':'حسناً'}
+function stClose(){$('#st').hidden=true;if(!OID){}}
+async function send(){const its=Object.keys(C).map(j=>{const i=ITEMS[j];return{id:String(i.id),n:i.n,e:i.e||'',p:Number(i.p)||0,q:C[j]}});if(!its.length)return;
+$('#cs').disabled=true;try{const r=await db.collection('orders').add({tb:T,items:its,st:'new',ts:Date.now()});OID=r.id;localStorage.setItem('ord:'+T,OID);C={};watch();render();bar()}catch(e){stShow(en?'Could not send the order, please call the waiter':'تعذر إرسال الطلب، يرجى مناداة النادل',1)}$('#cs').disabled=false}
+function watch(){if(!OID)return;if(unsubO)unsubO();stShow(en?'Order sent, waiting for confirmation…':'تم إرسال طلبك، بانتظار تأكيد الكاشير…',0);
+unsubO=db.collection('orders').doc(OID).onSnapshot(s=>{const d=s.data();if(!d){OID=null;localStorage.removeItem('ord:'+T);$('#st').hidden=true;render();bar();return}
+if(d.st==='ok'){stShow(en?'Your order is accepted and being prepared. Enjoy!':'تمت الموافقة على طلبك وجاري تحضيره، بالهناء والشفاء',1);fin()}
+else if(d.st==='no'){stShow(en?'Sorry, your order was declined. Please call the waiter.':'عذراً، تعذر قبول الطلب، يرجى مناداة النادل',1);fin()}},()=>{})}
+function fin(){if(unsubO){unsubO();unsubO=null}OID=null;localStorage.removeItem('ord:'+T);render();bar()}
 function go(k){const e=$('#s'+k);e&&e.scrollIntoView({behavior:'smooth'})}
 async function img(key,ver){const ck='mi:'+key+':'+ver;try{const c=localStorage.getItem(ck);if(c)return c}catch(e){}
 const s=await db.doc('pubimg/'+key).get();if(!s.exists)return null;const d=s.data().d;try{localStorage.setItem(ck,d)}catch(e){}return d}
 async function load(e){try{if(e.classList.contains('cat')){const k=e.dataset.ck,d=await img(k,k);if(d)e.style.backgroundImage=`url(${d})`;return}
 const d=await img(e.dataset.id,e.dataset.v);if(d)e.innerHTML=`<img alt="" src="${d}">`}catch(x){}}
 (async()=>{try{firebase.initializeApp(CFG);try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfF3E0uAAAAAD-aaZ7hXapGBdCed_Ptm4jR8DQw"),true)}catch(e){}
-db=firebase.firestore();const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render()}
+db=firebase.firestore();const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render();try{const o=localStorage.getItem('ord:'+T);if(o&&okT()){OID=o;watch()}}catch(e){}}
 catch(e){$('#ld').textContent=en?'Could not load the menu':'تعذر تحميل المنيو'}})();
 tbl();
 </script>
