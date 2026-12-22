@@ -114,7 +114,7 @@ const s=await db.doc('pubimg/'+key).get();if(!s.exists)return null;const d=s.dat
 async function load(e){try{if(e.classList.contains('cat')){const k=e.dataset.ck,d=await img(k,k);if(d)e.style.backgroundImage=`url(${d})`;return}
 const d=await img(e.dataset.id,e.dataset.v);if(d)e.innerHTML=`<img alt="" src="${d}">`}catch(x){}}
 (async()=>{try{firebase.initializeApp(CFG);try{firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LfF3E0uAAAAAD-aaZ7hXapGBdCed_Ptm4jR8DQw"),true)}catch(e){}
-db=firebase.firestore();try{firebase.auth().onAuthStateChanged(u=>{ADM=!!(u&&u.email);const b=$('#adm');if(b)b.hidden=!ADM;render()})}catch(e){}const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render();try{const o=localStorage.getItem('ord:'+T);if(o&&okT()){OID=o;watch()}}catch(e){}}
+db=firebase.firestore();try{firebase.auth().onAuthStateChanged(u=>{ADM=!!(u&&u.email)&&!T&&new URLSearchParams(location.search).get('staff')==='1';const b=$('#adm');if(b)b.hidden=!ADM;render()})}catch(e){}const s=await db.doc('public/menu').get();data=s.exists?s.data():{v:[]};$('#ld')&&$('#ld').remove();render();try{const o=localStorage.getItem('ord:'+T);if(o&&okT()){OID=o;watch()}}catch(e){}}
 catch(e){$('#ld').textContent=en?'Could not load the menu':'تعذر تحميل المنيو'}})();
 tbl();
 // موسيقى عود هادئة بمقام الحجاز (لحن أصلي مولّد بالمتصفح)
