@@ -105,7 +105,7 @@ if(d.st==='ok'){stShow(en?'Your order is accepted and being prepared. Enjoy!':'�
 else if(d.st==='no'){stShow(en?'Sorry, your order was declined. Please call the waiter.':'عذراً، تعذر قبول الطلب، يرجى مناداة النادل',1);fin()}},()=>{})}
 function fin(){if(unsubO){unsubO();unsubO=null}OID=null;localStorage.removeItem('ord:'+T);render();bar()}
 async function avT(id){const i=ITEMS.find(x=>x.id===id);if(!i)return;const nx=!i.x;if(nx)i.x=1;else delete i.x;render();
-try{for(const p of['pos/menu','public/menu'])await db.runTransaction(async t=>{const ref=db.doc(p),r=await t.get(ref);if(!r.exists)return;const v=r.data().v||[],k=v.find(x=>x.id===id);if(!k)return;if(nx)k.x=1;else delete k.x;t.update(ref,{v})})}catch(e){if(nx)delete i.x;else i.x=1;render();alert('تعذر الحفظ')}}
+try{for(const p of['public/menu'])await db.runTransaction(async t=>{const ref=db.doc(p),r=await t.get(ref);if(!r.exists)return;const v=r.data().v||[],k=v.find(x=>x.id===id);if(!k)return;if(nx)k.x=1;else delete k.x;t.update(ref,{v})})}catch(e){if(nx)delete i.x;else i.x=1;render();alert('تعذر الحفظ')}}
 async function avC(k){const c=[...new Set(ITEMS.filter(i=>ADM||!i.x).map(i=>i.c))][k],a=((data.ca=data.ca||{})[c]=data.ca[c]||{}),m={s:catState(c)?'o':'c',t:Date.now()};a.m=m;delete a.x;render();
 try{await db.runTransaction(async t=>{const ref=db.doc('public/menu'),r=await t.get(ref),ca=r.exists&&r.data().ca||{};ca[c]={...(ca[c]||{}),m};delete ca[c].x;t.set(ref,{ca},{merge:true})})}catch(e){alert('تعذر الحفظ')}}
 function go(k){CUR=k;render();scrollTo({top:k===null?0:$('#tabs').offsetTop,behavior:'smooth'})}
