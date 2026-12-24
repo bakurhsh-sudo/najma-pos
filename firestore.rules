@@ -84,7 +84,8 @@ service cloud.firestore {
     }
 
     match /pos/menu {
-      allow read, write: if signedIn();
+      allow read: if signedIn();
+      allow write: if isAdmin() || isCashier();
     }
 
     match /pos/notes {
@@ -97,13 +98,17 @@ service cloud.firestore {
 
     match /public/{docId} {
       allow read: if true;
-      allow write: if signedIn();
+      allow write: if isAdmin() || isCashier();
     }
 
     match /pubimg/{imgId} {
       allow read: if true;
-      allow write: if signedIn()
-        && (request.method == 'delete' || request.resource.data.keys().hasOnly(['d']));
+      allow write: if (isAdmin() || isCashier())
+        && (request.method == 'delete' || (
+          request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is string
+          && request.resource.data.d.size() < 300000
+        ));
     }
 
     match /orders/{orderId} {
