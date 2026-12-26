@@ -56,7 +56,7 @@ body{padding-bottom:70px}
 <div id="list"><div class="empty" id="ld">...</div></div>
 <div id="cb" hidden><span id="ct"></span><button id="cs" onclick="send()"></button></div><div id="st" hidden><div><p id="sm"></p><button id="sx" onclick="stClose()"></button></div></div>
 <button id="mu" onclick="muTog()" aria-label="music">🎵</button>
-<footer><span id="ft">أهلاً وسهلاً بكم في الشام</span></footer>
+<footer><span id="ft">أهلاً وسهلاً بكم في مطعم نجمة دمشق</span></footer>
 <script src="./vendor/firebase/firebase-app-compat.js"></script>
 <script src="./vendor/firebase/firebase-app-check-compat.js"></script>
 <script src="./vendor/firebase/firebase-auth-compat.js"></script>
@@ -81,7 +81,7 @@ function tg(){en=!en;localStorage.setItem('mlang',en?'en':'ar');render()}
 function name(i){return en&&i.e?i.e:i.n}
 function render(){
 document.documentElement.lang=en?'en':'ar';document.documentElement.dir=en?'ltr':'rtl';
-$('#lg').textContent=en?'عربي':'EN';$('#ti').textContent=en?'Najmat Dimashq':'نجمة دمشق';$('#sb').textContent=en?'Authentic Damascene cuisine':'أصالة المطبخ الشامي';$('#ft').textContent=en?'Welcome to Damascus':'أهلاً وسهلاً بكم في الشام';tbl();
+$('#lg').textContent=en?'عربي':'EN';$('#ti').textContent=en?'Damascus Star Restaurant':'نجمة دمشق';$('#sb').textContent=en?'Authentic Damascene cuisine':'أصالة المطبخ الشامي';$('#ft').textContent=en?'Welcome to Damascus Star Restaurant':'أهلاً وسهلاً بكم في مطعم نجمة دمشق';tbl();
 if(!data){return}
 const items=ITEMS=data.v||[],ci=data.ci||{},cats=[...new Set(items.filter(i=>ADM||!i.x).map(i=>i.c))];
 if(!cats.length){$('#cats').innerHTML='';$('#list').innerHTML=`<div class="empty">${en?'Menu is not available yet':'المنيو غير متاح حالياً'}</div>`;return}
